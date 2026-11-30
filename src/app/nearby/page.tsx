@@ -1,11 +1,18 @@
-import { RoutePlaceholder } from "@/components/RoutePlaceholder/RoutePlaceholder";
+import type { Metadata } from "next";
+import { NearbyScreen } from "@/features/customer/nearby/NearbyScreen";
+import { siteName } from "@/lib/site";
 
+export const metadata: Metadata = {
+  title: `내 주변 푸드트럭 · ${siteName}`,
+};
+
+/*
+ * 손님 — 주변 트럭. 로그인 없이 연다. 하단 탭은 두지 않는다(지도 + 목록 + 시트).
+ * 위치를 브라우저에서 받아야 해서 화면은 전부 클라이언트 컴포넌트다(NearbyScreen).
+ *
+ * 네 상태(로딩 · 에러 · 빈 상태 · 성공)와 위치 권한 요청 · 거부 화면은 NearbyScreen 안에 있다.
+ * 목데이터 확인: ?at=hongdae · ?mock=slow | error | empty (lib/mock/nearbyTrucks.ts)
+ */
 export default function NearbyPage() {
-  return (
-    <RoutePlaceholder
-      path="/nearby"
-      title="손님 — 주변 트럭"
-      note="지도 + 시트 구조. 하단 탭은 두지 않는다. 위치 권한은 지도를 보려는 시점에 요청한다"
-    />
-  );
+  return <NearbyScreen />;
 }

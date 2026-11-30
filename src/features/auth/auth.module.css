@@ -80,6 +80,28 @@
   filter: brightness(0.92);
 }
 
+/* 손님으로 둘러보기 — 같은 이유로 <a>다. Button secondary 모양을 맞췄다 */
+.secondaryLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: var(--touch-target-min);
+  padding: var(--space-3) var(--space-4);
+
+  font: var(--font-body-strong);
+  color: var(--text-default);
+  text-align: center;
+
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--space-3);
+}
+
+.secondaryLink:active {
+  background: var(--bg-page);
+}
+
 /* 이동 중 · 처리 중 안내. 스크린리더가 바뀐 순간 읽는다(role="status") */
 .status {
   font: var(--font-caption);

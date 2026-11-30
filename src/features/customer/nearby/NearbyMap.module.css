@@ -1,0 +1,192 @@
+/*
+ * 주변 트럭 지도. 고정 높이를 쓰지 않고 가로세로 비율로 정한다.
+ * 세로가 짧은 폰에서는 화면 높이의 30%를 넘지 않게 해서 아래 목록 자리를 남긴다
+ * (위치 정하기 지도와 같은 방법. 그쪽은 25%다 — 손님은 지도를 보러 온 것이라 조금 더 준다).
+ */
+.map,
+.skeleton,
+.fallback {
+  position: relative;
+
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  max-height: 30dvh;
+  overflow: hidden;
+
+  border-radius: var(--space-4);
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.skeleton {
+  background: var(--border-default);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+
+  padding: var(--space-4);
+
+  text-align: center;
+  word-break: keep-all;
+
+  background: var(--bg-page);
+}
+
+.fallbackTitle {
+  font: var(--font-body);
+  color: var(--text-default);
+}
+
+.fallbackDesc {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+}
+
+/* ---------------------------------------------------------------
+ * 내 위치 — 파란 점. --info는 글자색으로 쓰지 않는다. 점은 표시라 3:1이면 된다
+ * --------------------------------------------------------------- */
+
+.me {
+  display: block;
+
+  width: var(--space-4);
+  height: var(--space-4);
+
+  background: var(--info);
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--info) 20%, transparent);
+}
+
+/* ---------------------------------------------------------------
+ * 트럭 핀. 누르는 자리는 전역 규칙대로 44×44 이상이고, 보이는 원은 그 아래쪽에 붙는다.
+ * 원의 아래 끝이 트럭 좌표를 가리킨다(yAnchor=1)
+ * --------------------------------------------------------------- */
+
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.pinLabel {
+  padding: var(--space-1) var(--space-2);
+
+  font: var(--font-label);
+  color: var(--text-default);
+  white-space: nowrap;
+
+  background: var(--bg-surface);
+  border-radius: var(--space-2);
+  /* 그림자에 쓸 색 토큰이 없다. 새 색을 만들지 않고 글자색을 옅게 섞는다(위치 정하기 핀과 같다) */
+  box-shadow: 0 var(--space-1) var(--space-2)
+    color-mix(in srgb, var(--text-default) 15%, transparent);
+}
+
+.pinHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--space-6);
+  height: var(--space-6);
+
+  font: var(--font-caption);
+
+  border-radius: 50%;
+  box-shadow: 0 var(--space-1) var(--space-2)
+    color-mix(in srgb, var(--text-default) 15%, transparent);
+}
+
+/* 영업 중 — 꽉 찬 주황 */
+.pinOpen {
+  background: var(--brand-primary);
+  border: 2px solid var(--bg-surface);
+}
+
+/* 준비 중 — 흰 원 + 회색 테두리. 배지의 속이 빈 점과 같은 모양 */
+.pinPreparing {
+  background: var(--bg-surface);
+  border: 2px solid var(--text-muted);
+}
+
+.pinSelected {
+  width: calc(var(--space-6) + var(--space-3));
+  height: calc(var(--space-6) + var(--space-3));
+
+  font: var(--font-subtitle);
+}
+
+/* ---------------------------------------------------------------
+ * 범례 — 지도 왼쪽 아래
+ * --------------------------------------------------------------- */
+
+.legend {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+
+  padding: var(--space-1) var(--space-3);
+
+  background: var(--bg-surface);
+  border-radius: var(--space-4);
+  box-shadow: 0 var(--space-1) var(--space-2)
+    color-mix(in srgb, var(--text-default) 15%, transparent);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  font: var(--font-label);
+  color: var(--text-default);
+}
+
+.legendMe,
+.legendOpen,
+.legendPreparing {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: 50%;
+}
+
+.legendMe {
+  background: var(--info);
+}
+
+.legendOpen {
+  background: var(--brand-primary);
+}
+
+.legendPreparing {
+  border: 2px solid var(--text-muted);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

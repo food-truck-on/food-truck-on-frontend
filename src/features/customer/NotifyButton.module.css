@@ -1,0 +1,16 @@
+/* 오픈 알림 (1차 범위 아님. 비활성 + "준비 중"). 페이지에서는 맨 아래로 밀린다 */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  margin-top: auto;
+}
+
+/* 버튼 밖의 일반 글자라 흐려지지 않는다. --text-muted on --bg-surface 5.74:1 */
+.soonNote {
+  font: var(--font-caption);
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}

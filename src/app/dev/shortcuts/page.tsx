@@ -32,12 +32,24 @@ const groups = [
     ],
   },
   {
+    title: "손님 — 주변 트럭",
+    links: [
+      ["/nearby", "주변 트럭 — 실제 위치(처음이면 권한 안내)"],
+      ["/nearby?at=hongdae", "주변 트럭 — 홍대입구역에 있는 것으로 (거리·가까운 순)"],
+      ["/nearby?at=hongdae&mock=slow", "주변 트럭 — 로딩 (3초)"],
+      ["/nearby?at=hongdae&mock=error", "주변 트럭 — 에러"],
+      ["/nearby?at=hongdae&mock=empty", "주변 트럭 — 주변 0대"],
+    ],
+  },
+  {
     title: "손님 — 공유 링크",
     links: [
       ["/t/takoyaki-dalin", "영업 중"],
       ["/t/gilgeori-tteokbokki", "준비 중"],
       ["/t/wangmandu-halmeoni", "영업 종료"],
       ["/t/sotddukkeong-dakgangjeong", "오늘은 쉬어요"],
+      ["/t/yeonnam-bungeoppang", "영업 중 — 품절 메뉴 있음 (주변 트럭에도 나옴)"],
+      ["/t/dakkochi-hyeongje", "준비 중 — 긴 메뉴명 (주변 트럭에도 나옴)"],
       ["/t/takoyaki-dalin?mock=slow", "로딩 (3초)"],
       ["/t/takoyaki-dalin?mock=error", "에러"],
       ["/t/no-such-truck", "없는 링크"],

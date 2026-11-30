@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/Button/Button";
 import styles from "@/features/auth/auth.module.css";
 
 /**
@@ -9,10 +8,9 @@ import styles from "@/features/auth/auth.module.css";
  * 스플래시를 따로 두고 몇 초 기다리게 하지 않았다. 웹에서는 그 시간이 그냥 빈 화면이고,
  * 앱처럼 불러올 것도 없다. 로고를 위에 두어 스플래시 역할을 하고, 버튼을 바로 아래에 둔다.
  *
- * "손님으로 둘러보기"(/nearby)는 MVP에서 뺐다(11/9 회의에서 정한다).
- * 눌러도 아무 일 없는 활성 버튼을 두지 않는다는 규칙(product-rules.md "알림")에 맞춰 비활성으로 두고,
- * 아직 준비하고 있다는 말은 **버튼 아래 글자**로 보인다. 버튼 안의 칩은 버튼과 같이 흐려져 읽히지 않았다(2026-11-11).
- * 손님의 주된 입구는 사장님이 보낸 공유 링크(/t/:slug)라 그것을 안내한다.
+ * "손님으로 둘러보기"는 주변 트럭 화면(/nearby)으로 간다(2026-11-30, 전에는 비활성 + "준비하고 있어요").
+ * 이 버튼을 누른 것이 "지도를 보려는 시점"이다. 위치 권한은 /nearby가 이유를 먼저 보인 뒤에 묻는다.
+ * 손님의 또 다른 입구는 사장님이 보낸 공유 링크(/t/:slug)라 그것도 안내한다.
  */
 export default function StartPage() {
   return (
@@ -29,12 +27,11 @@ export default function StartPage() {
         <Link className={styles.primaryLink} href="/login">
           사장님으로 시작하기
         </Link>
-        <Button block variant="secondary" disabled>
+        <Link className={styles.secondaryLink} href="/nearby">
           손님으로 둘러보기
-        </Button>
+        </Link>
         <p className={styles.caption}>
-          둘러보기는 아직 준비하고 있어요. 손님은 사장님이 보낸 링크로 앱 설치 없이
-          바로 볼 수 있어요
+          손님은 로그인 없이 볼 수 있어요. 사장님이 보낸 링크로도 바로 열려요
         </p>
 
         {/* 개발 서버에서만 보인다. 11/8 /dev 폴더를 지울 때 이 줄도 지운다 */}

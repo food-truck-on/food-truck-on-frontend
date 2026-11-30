@@ -1,0 +1,226 @@
+/*
+ * 트럭 상세 시트 안쪽. 바깥 모양(흰 면 · 둥근 위 모서리 · 안전영역)은 BottomSheet가 정한다.
+ * 글자가 길어지면 줄바꿈으로 늘어난다. 고정 높이를 쓰지 않는다.
+ */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* 상태 배지 · 거리 · 닫기 */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.distance {
+  padding: var(--space-1) var(--space-3);
+
+  font: var(--font-body-strong);
+  color: var(--brand-primary-text);
+
+  background: var(--brand-primary-subtle);
+  border-radius: var(--space-4);
+}
+
+/*
+ * 닫기(X). 피그마에 X 아이콘 파일이 없어서 막대 두 개를 겹쳐 그린다.
+ * Esc · 뒤로가기 · 바깥 누르기로도 닫힌다(BottomSheet).
+ */
+.close {
+  position: relative;
+  flex-shrink: 0;
+
+  background: var(--bg-page);
+  border-radius: 50%;
+}
+
+.close::before,
+.close::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+
+  width: var(--space-4);
+  height: 2px;
+
+  content: "";
+  background: var(--text-secondary);
+  border-radius: var(--space-1);
+}
+
+.close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* 시트 제목 — 주아체 title */
+.name {
+  font: var(--font-title);
+  color: var(--text-default);
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.hours {
+  font: var(--font-body);
+  color: var(--text-secondary);
+}
+
+.notice {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/*
+ * 오늘 위치 + 길찾기. 흰 시트 위라 --bg-page로 한 겹 구분한다.
+ * 위치 문구가 길면 길찾기 버튼은 오른쪽에 남고 문구만 줄바꿈된다
+ */
+.location {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}
+
+.locationLabel {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+
+  font: var(--font-body-strong);
+  color: var(--text-default);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 보조 설명 높이 아이콘(20px)을 본문 첫 줄(24px) 가운데에 맞춘다 */
+.locationIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: calc(var(--space-1) / 2);
+  color: var(--brand-primary-text);
+}
+
+/*
+ * 바깥 링크라 <a>다. Button은 <button>이라 쓸 수 없어서 primary 모양만 맞췄다(공유 페이지와 같다).
+ * 시트에서 주황은 이것 하나다 — 알림 버튼은 secondary + 비활성
+ */
+.directions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-4);
+
+  font: var(--font-body-strong);
+  color: var(--text-on-brand);
+  white-space: nowrap;
+
+  background: var(--brand-primary);
+  border-radius: var(--space-3);
+}
+
+.directions:active {
+  filter: brightness(0.92);
+}
+
+/* 오늘의 메뉴 */
+.menus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  font: var(--font-subtitle);
+  color: var(--text-default);
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.empty {
+  padding: var(--space-5) var(--space-4);
+
+  font: var(--font-body);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+
+  padding: var(--space-4);
+
+  text-align: center;
+}
+
+.messageDesc {
+  font: var(--font-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/* 메뉴 카드 한 장 높이: 위아래 여백 + 메뉴명 한 줄. 새 색 없이 --border-default로 그린다 */
+.skeletonCard {
+  display: block;
+  min-height: calc(var(--space-4) * 2 + var(--font-subtitle-line));
+
+  background: var(--border-default);
+  border-radius: var(--space-3);
+
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonCard {
+    animation: none;
+  }
+}

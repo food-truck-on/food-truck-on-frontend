@@ -1,0 +1,410 @@
+/*
+ * 손님 주변 트럭 (/nearby). 피그마 손님 `01 지도`처럼 흰 면 위에 지도와 목록을 올린다.
+ * 고정 폭·고정 높이를 쓰지 않는다. 360px에서 트럭 이름이 길어지면 줄바꿈으로 늘어난다.
+ */
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  padding: var(--space-5) var(--space-4);
+
+  background: var(--bg-surface);
+}
+
+/* 당겨서 새로고침 안내. 화면 맨 위 가운데에 잠깐 뜬다 — 토스트와 같은 어두운 알약 */
+.pull {
+  position: fixed;
+  top: calc(var(--safe-top) + var(--space-3));
+  left: 50%;
+  z-index: 20;
+
+  padding: var(--space-2) var(--space-4);
+
+  font: var(--font-caption-strong);
+  color: var(--text-on-inverse);
+  white-space: nowrap;
+
+  background: color-mix(in srgb, var(--bg-inverse) 80%, transparent);
+  border-radius: var(--space-5);
+  transform: translateX(-50%);
+}
+
+/* ---------------------------------------------------------------
+ * 머리말 — 제목 · 기준 위치 · 다시 찾기
+ * --------------------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  font: var(--font-display);
+  color: var(--text-default);
+  word-break: keep-all;
+}
+
+.desc {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/* 피그마의 오른쪽 위 과녁 버튼. 주황 면은 연하게(--brand-primary-subtle), 아이콘은 글자용 주황 */
+.locate {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--brand-primary-text);
+
+  background: var(--brand-primary-subtle);
+  border-radius: 50%;
+}
+
+.locate:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------
+ * 위치 없이 보는 중 안내
+ * --------------------------------------------------------------- */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  padding: var(--space-3);
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}
+
+/* 아이콘(20px)을 보조 설명 첫 줄(22px)에 맞춘다 */
+.noticeIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: calc(var(--space-1) / 4);
+  color: var(--text-secondary);
+}
+
+.noticeText {
+  flex: 1;
+  min-width: 0;
+
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/* 링크처럼 보이는 버튼. 색이 아니라 밑줄로 알린다(design-system.md "상태") */
+.noticeAction {
+  flex-shrink: 0;
+  align-self: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-1);
+
+  font: var(--font-caption-strong);
+  color: var(--text-default);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.mapSkeleton {
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  max-height: 30dvh;
+
+  background: var(--border-default);
+  border-radius: var(--space-4);
+
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------
+ * 목록
+ * --------------------------------------------------------------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 한 칸 전체가 버튼이다. 흰 면 위라 테두리로 카드를 나눈다 */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+
+  text-align: left;
+
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--space-3);
+}
+
+.row:active {
+  background: var(--bg-page);
+}
+
+.rowIcon,
+.rowIconOpen {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  width: var(--space-7);
+  height: var(--space-7);
+
+  font: var(--font-title);
+
+  border-radius: var(--space-3);
+}
+
+.rowIcon {
+  background: var(--bg-page);
+}
+
+.rowIconOpen {
+  background: var(--brand-primary-subtle);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* 이름이 길면 배지가 다음 줄로 내려간다. 배지 글자는 줄바꿈하지 않는다 */
+.rowTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.rowName {
+  font: var(--font-subtitle);
+  color: var(--text-default);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.rowPlace {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.rowHours {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+/* 거리는 주황 글자가 필요한 곳이라 --brand-primary-text(5.18:1)를 쓴다 */
+.rowDistance {
+  flex-shrink: 0;
+
+  font: var(--font-body-strong);
+  color: var(--brand-primary-text);
+  white-space: nowrap;
+}
+
+/* 오른쪽 꺾쇠. 아이콘 파일이 없어 테두리 두 변으로 그린다 */
+.chevron {
+  flex-shrink: 0;
+
+  width: var(--space-2);
+  height: var(--space-2);
+
+  border-top: 2px solid var(--text-muted);
+  border-right: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+}
+
+/* ---------------------------------------------------------------
+ * 에러 · 빈 상태
+ * --------------------------------------------------------------- */
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+
+  padding: var(--space-6) var(--space-4);
+
+  text-align: center;
+  word-break: keep-all;
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}
+
+.messageIcon {
+  font: var(--font-display);
+}
+
+.messageTitle {
+  font: var(--font-subtitle);
+  color: var(--text-default);
+}
+
+.messageDesc {
+  margin-bottom: var(--space-2);
+
+  font: var(--font-body);
+  color: var(--text-secondary);
+}
+
+/* ---------------------------------------------------------------
+ * 위치 권한 요청 화면 — 디자인 없음. 시작 화면처럼 위에 설명, 엄지 닿는 아래에 버튼
+ * --------------------------------------------------------------- */
+
+.ask {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+
+  padding: var(--space-7) var(--space-4) var(--space-5);
+
+  background: var(--bg-surface);
+}
+
+.askHero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+
+  text-align: center;
+  word-break: keep-all;
+}
+
+.askIcon {
+  font: var(--font-display);
+}
+
+.askTitle {
+  font: var(--font-display);
+  color: var(--text-default);
+}
+
+.askDesc {
+  font: var(--font-body);
+  color: var(--text-secondary);
+}
+
+.askActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.askNote {
+  font: var(--font-caption);
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* ---------------------------------------------------------------
+ * 스켈레톤 — 새 색 없이 --border-default로 그린다
+ * --------------------------------------------------------------- */
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  padding: var(--space-3) var(--space-4);
+
+  border: 1px solid var(--border-default);
+  border-radius: var(--space-3);
+}
+
+.skeletonText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skeletonIcon,
+.skeletonLine,
+.skeletonLineWide {
+  display: block;
+  background: var(--border-default);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeletonIcon {
+  flex-shrink: 0;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: var(--space-3);
+}
+
+.skeletonLineWide {
+  width: 60%;
+  height: var(--font-subtitle-line);
+  border-radius: var(--space-1);
+}
+
+.skeletonLine {
+  width: 80%;
+  height: var(--font-caption-line);
+  border-radius: var(--space-1);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapSkeleton,
+  .skeletonIcon,
+  .skeletonLine,
+  .skeletonLineWide {
+    animation: none;
+  }
+}

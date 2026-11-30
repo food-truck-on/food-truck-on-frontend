@@ -185,6 +185,31 @@ export type SharedTruck = {
   menus: { id: number; name: string; price: number; is_sold_out: boolean }[];
 };
 
+/**
+ * 6-1. GET /api/v1/customer/food-trucks/nearby?lat=&lng= — 주변 트럭 (배열의 한 칸)
+ *
+ * **응답 모양을 확인하지 못했다(2026-11-30).** 백엔드 문서 서버가 잠들어 답하지 않았다.
+ * 6-2 응답(`SharedTruck`)에서 메뉴를 빼고 아래 한 칸을 더한 모양으로 가정했다. 연동할 때 맞춘다.
+ *
+ * - share_slug: **명세에 없는 칸이다.** 2026-09-15에 추가를 요청했다(status.md).
+ *   6-1은 id만 주는데 상세(6-2)는 슬러그로 조회해서, 이 칸이 없으면 목록에서 상세로 갈 길이 없다
+ * - status: 오늘 세션이 있는 트럭만 온다고 본다. 쉬는 트럭(6-2의 null)은 목록에 없다
+ * - distance_m: 위치를 보내지 않았으면 null. 미터
+ * - 메뉴는 없다. 시트를 열 때 6-2로 따로 받는다
+ */
+export type NearbyTruck = {
+  id: number;
+  name: string;
+  share_slug: string;
+  status: SessionStatus;
+  location_label: string;
+  open_time: string | null;
+  close_time: string | null;
+  distance_m: number | null;
+  latitude: number;
+  longitude: number;
+};
+
 /** 5-2. POST /api/v1/sessions/:sessionId/open — 오픈하기 */
 export type OpenResult = {
   id: number;

@@ -1,8 +1,10 @@
-import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
 import type { SharedTruck } from "@/lib/mock/types";
 import { formatHours, formatTime } from "@/lib/time";
+import { directionsUrl } from "../directions";
+import { NotifyButton } from "../NotifyButton";
+import { StatusBadge } from "../StatusBadge";
 import { RemainingTime } from "./RemainingTime";
 import styles from "./SharedTruckScreen.module.css";
 
@@ -32,17 +34,9 @@ export function SharedTruckScreen({ truck }: { truck: SharedTruck }) {
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
-        {isOpen ? (
-          <p className={styles.badgeOpen}>
-            <span className={styles.dotOpen} aria-hidden="true" />
-            영업 중
-          </p>
-        ) : (
-          <p className={styles.badgePreparing}>
-            <span className={styles.dotPreparing} aria-hidden="true" />
-            준비 중
-          </p>
-        )}
+        <p className={styles.status}>
+          <StatusBadge status={truck.status} />
+        </p>
 
         <h1 className={styles.name}>{truck.name}</h1>
 
@@ -113,18 +107,6 @@ function LocationCard({ truck }: { truck: SharedTruck }) {
 }
 
 /**
- * 카카오맵 길찾기 링크. 앱 키 없이 열리고, 카카오맵 앱이 있으면 앱으로 넘어간다.
- * 좌표가 없으면 null — 버튼을 그리지 않는다.
- */
-function directionsUrl(truck: SharedTruck): string | null {
-  if (truck.latitude === null || truck.longitude === null || !truck.location_label) {
-    return null;
-  }
-  const place = encodeURIComponent(`${truck.name} · ${truck.location_label}`);
-  return `https://map.kakao.com/link/to/${place},${truck.latitude},${truck.longitude}`;
-}
-
-/**
  * 오늘은 쉬어요 / 오늘 영업을 마쳤어요.
  *
  * 링크가 트럭마다 고정이라는 점(product-rules.md "공유 링크")을 여기서 알린다.
@@ -157,25 +139,6 @@ function RestNotice({ truck }: { truck: SharedTruck }) {
 
       <NotifyButton />
     </main>
-  );
-}
-
-/**
- * 오픈 알림 — **1차 범위가 아니다(product-rules.md "알림").**
- * 버튼은 두되 비활성으로 두고, 아직 준비하고 있다는 말을 **버튼 아래에** 글자로 보인다. 구독 API는 부르지 않는다.
- *
- * 전에는 "준비 중" 칩을 비활성 버튼 안에 넣었다(2026-11-11 고침). 두 가지가 걸렸다.
- * - 비활성 버튼은 통째로 흐려져서(불투명도 0.4) 칩 대비가 1.72:1이었다. 규칙은 "준비 중임이 보이게"다
- * - 위쪽 영업 상태 배지도 "준비 중"이다. 같은 화면에서 같은 말이 트럭 상태와 기능 상태를 둘 다 뜻했다
- */
-function NotifyButton() {
-  return (
-    <footer className={styles.footer}>
-      <Button block variant="secondary" disabled>
-        🔔 오픈 알림 받기
-      </Button>
-      <p className={styles.soonNote}>오픈 알림은 아직 준비하고 있는 기능이에요</p>
-    </footer>
   );
 }
 
