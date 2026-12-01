@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Jua } from "next/font/google";
 import { ToastProvider } from "@/components/Toast/Toast";
+import { QueryProvider } from "@/lib/query/QueryProvider";
 import { siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -66,8 +67,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body suppressHydrationWarning>
         <div className="app-shell">
-          {/* 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다 */}
-          <ToastProvider>{children}</ToastProvider>
+          {/* 화면이 불러온 데이터를 화면끼리 나눠 쓰게 앱 전체를 감싼다(frontend.md "데이터 불러오기") */}
+          <QueryProvider>
+            {/* 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다 */}
+            <ToastProvider>{children}</ToastProvider>
+          </QueryProvider>
         </div>
       </body>
     </html>

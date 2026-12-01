@@ -1,7 +1,8 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
@@ -15,13 +16,10 @@ import {
 } from "@/lib/mock/menus";
 import { getTodaySession } from "@/lib/mock/sessions";
 import type { Menu, TodaySession } from "@/lib/mock/types";
+import { queryKeys } from "@/lib/query/keys";
+import { screenState } from "@/lib/query/screenState";
 import { AddMenuForm } from "./AddMenuForm";
 import styles from "./MenuScreen.module.css";
-
-type State =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "success"; menus: Menu[]; session: TodaySession | null };
 
 /**
  * 메뉴 정하기 (/owner/menu). 피그마 사장님 07~11.
@@ -46,51 +44,35 @@ type State =
 export function MenuScreen() {
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState<State>({ kind: "loading" });
-  /** 품절 토글 요청이 진행 중인 메뉴. 연타로 두 번 뒤집히지 않게 막는다 */
-  const [pendingId, setPendingId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  // 둘은 서로를 기다릴 이유가 없다. 세션은 어제 메뉴 불러오기에 id가 필요해서 받는다
+  const menusQuery = useQuery({
+    queryKey: queryKeys.menus,
+    queryFn: getMenus,
+    // 사용 안 함(is_active: false) 처리된 메뉴는 오늘 목록에 보이지 않는다
+    select: (menus) => menus.filter((m) => m.is_active),
+  });
+  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
   /** 메뉴 추가 입력 카드가 열려 있는가 (피그마 10) */
   const [adding, setAdding] = useState(false);
-  const [addSaving, setAddSaving] = useState(false);
-  const [importing, setImporting] = useState(false);
 
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
-    try {
-      // 둘은 서로를 기다릴 이유가 없다. 세션은 어제 메뉴 불러오기에 id가 필요해서 받는다
-      const [menus, session] = await Promise.all([getMenus(), getTodaySession()]);
-      // 사용 안 함(is_active: false) 처리된 메뉴는 오늘 목록에 보이지 않는다
-      setState({
-        kind: "success",
-        menus: menus.filter((m) => m.is_active),
-        session,
-      });
-    } catch {
-      setState({ kind: "error" });
-    }
-  }, []);
+  /** 캐시에 든 메뉴(사용 안 함 포함)를 고친다. 다시 불러오지 않아도 목록이 바로 바뀐다 */
+  function updateMenus(update: (menus: Menu[]) => Menu[]) {
+    queryClient.setQueryData<Menu[]>(queryKeys.menus, (prev) => (prev ? update(prev) : prev));
+  }
 
-  useEffect(() => {
-    // 화면에 들어오자마자 목록을 불러온다. 결과를 받은 뒤 상태를 바꾸는 게 목적이다
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+  /**
+   * 메뉴를 넣으면 오늘 세션의 메뉴 요약도 바뀐다(lib/mock/sessions.ts syncSessionMenus).
+   * 홈의 "메뉴" 줄과 "지금 오픈하기"가 이 값을 보므로 새로 받아 둔다
+   */
+  function refreshSession() {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.todaySession });
+  }
 
-  async function handleToggle(menu: Menu) {
-    if (pendingId !== null) return;
-    setPendingId(menu.id);
-    try {
-      const result = await toggleSoldOut(menu.id);
-      setState((prev) =>
-        prev.kind === "success"
-          ? {
-              ...prev,
-              menus: prev.menus.map((m) =>
-                m.id === result.id ? { ...m, ...result } : m,
-              ),
-            }
-          : prev,
-      );
+  const toggleMutation = useMutation({
+    mutationFn: (menuId: number) => toggleSoldOut(menuId),
+    onSuccess: (result) => {
+      updateMenus((menus) => menus.map((m) => (m.id === result.id ? { ...m, ...result } : m)));
       // 저장 버튼이 없어서 배지만 바뀌면 서버에 저장됐는지 알 수 없다.
       // 품절은 손님 화면에 바로 나가는 정보라 "저장됐고 손님에게도 보인다"를 토스트로 알린다(2026-09-22)
       toast(
@@ -98,62 +80,75 @@ export function MenuScreen() {
           ? "품절로 바꿨어요. 손님 화면에도 바로 보여요"
           : "다시 판매로 바꿨어요. 손님 화면에도 바로 보여요",
       );
-    } catch {
+    },
+    onError: () => {
       toast(
         "품절 상태를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
         "notice",
       );
-    } finally {
-      setPendingId(null);
-    }
-  }
+    },
+  });
 
-  async function handleImport(session: TodaySession) {
-    if (importing) return;
-    setImporting(true);
-    try {
-      const result = await importYesterdayMenus(session.id);
-      // 불러온 메뉴가 목록에 바로 보여야 한다. 스켈레톤으로 깜빡이지 않게 조용히 다시 받는다
-      const menus = (await getMenus()).filter((m) => m.is_active);
-      setState((prev) => (prev.kind === "success" ? { ...prev, menus } : prev));
+  const importMutation = useMutation({
+    mutationFn: async (sessionId: number) => {
+      const result = await importYesterdayMenus(sessionId);
+      // 불러온 메뉴가 목록에 바로 보여야 한다. 있던 목록을 그대로 둔 채 뒤에서 다시 받는다 — 스켈레톤으로 깜빡이지 않는다
+      await queryClient.invalidateQueries({ queryKey: queryKeys.menus });
+      return result;
+    },
+    onSuccess: (result) => {
+      refreshSession();
+      const count =
+        queryClient.getQueryData<Menu[]>(queryKeys.menus)?.filter((m) => m.is_active).length ?? 0;
       // "불러오기"를 눌렀으니 토스트도 같은 말을 쓴다. 빈 결과면 다음 행동을 알려준다
       if (result.imported_count > 0) {
         toast(`어제 메뉴 ${result.imported_count}개를 불러왔어요`);
-      } else if (menus.length > 0) {
+      } else if (count > 0) {
         toast("어제 메뉴가 이미 다 들어 있어요", "notice");
       } else {
         toast("어제 영업한 메뉴가 없어요. 아래에서 메뉴를 추가해 주세요", "notice");
       }
-    } catch {
+    },
+    onError: () => {
       toast(
         "어제 메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
         "notice",
       );
-    } finally {
-      setImporting(false);
-    }
-  }
+    },
+  });
 
-  async function handleAdd(menu: NewMenu) {
-    if (addSaving) return;
-    setAddSaving(true);
-    try {
-      const created = await addMenu(menu);
-      setState((prev) =>
-        prev.kind === "success" ? { ...prev, menus: [...prev.menus, created] } : prev,
-      );
+  const addMutation = useMutation({
+    mutationFn: (menu: NewMenu) => addMenu(menu),
+    onSuccess: (created) => {
+      updateMenus((menus) => [...menus, created]);
+      refreshSession();
       setAdding(false);
       // "추가하기"를 눌렀으니 토스트도 같은 말을 쓴다
       toast("메뉴를 추가했어요");
-    } catch {
+    },
+    onError: () => {
       // 입력 카드를 닫지 않는다. 적어 둔 이름·가격을 그대로 두고 다시 누르게 한다
       toast(
         "메뉴를 추가하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
         "notice",
       );
-    } finally {
-      setAddSaving(false);
-    }
+    },
+  });
+
+  /** 품절 토글 요청이 진행 중인 메뉴. 연타로 두 번 뒤집히지 않게 막는다 */
+  function handleToggle(menu: Menu) {
+    if (toggleMutation.isPending) return;
+    toggleMutation.mutate(menu.id);
+  }
+
+  function handleImport(session: TodaySession) {
+    if (importMutation.isPending) return;
+    importMutation.mutate(session.id);
+  }
+
+  function handleAdd(menu: NewMenu) {
+    if (addMutation.isPending) return;
+    addMutation.mutate(menu);
   }
 
   /**
@@ -164,6 +159,10 @@ export function MenuScreen() {
     toast(`메뉴 ${count}개를 정했어요`);
     router.push("/owner");
   }
+
+  const view = screenState(menusQuery, sessionQuery);
+  const menus = menusQuery.data ?? [];
+  const session = sessionQuery.data ?? null;
 
   return (
     <main className={styles.screen}>
@@ -176,64 +175,70 @@ export function MenuScreen() {
       </header>
 
       {/* 오늘 세션이 없으면 넣을 곳이 없다. 누를 수 없는 버튼을 두지 않고 숨긴다 */}
-      {state.kind === "success" && state.session ? (
+      {view === "success" && session ? (
         <Button
           variant="secondary"
           block
-          loading={importing}
-          onClick={() => state.session && void handleImport(state.session)}
+          loading={importMutation.isPending}
+          onClick={() => handleImport(session)}
         >
           <Icon name="history" size="sm" />
           어제 메뉴 불러오기
         </Button>
       ) : null}
 
-      {state.kind === "loading" ? <MenuSkeleton /> : null}
+      {view === "loading" ? <MenuSkeleton /> : null}
 
-      {state.kind === "error" ? (
+      {view === "error" ? (
         <section className={styles.message} role="alert">
           <h2 className={styles.messageTitle}>메뉴를 불러오지 못했어요</h2>
           <p className={styles.messageDesc}>
             인터넷 연결이 끊겼거나 서버에 문제가 있어요.
             연결을 확인한 뒤 다시 불러와 주세요
           </p>
-          <Button variant="secondary" onClick={() => void load()}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void menusQuery.refetch();
+              void sessionQuery.refetch();
+            }}
+          >
             다시 불러오기
           </Button>
         </section>
       ) : null}
 
-      {state.kind === "success" && state.menus.length === 0 ? (
+      {view === "success" && menus.length === 0 ? (
         <section className={styles.message}>
           <h2 className={styles.messageTitle}>오늘 팔 메뉴가 아직 없어요</h2>
           <p className={styles.messageDesc}>
-            {state.session
+            {session
               ? "위의 “어제 메뉴 불러오기”를 누르거나 “메뉴 추가하기”로 직접 넣어 주세요"
               : "아래 “메뉴 추가하기”를 누르면 손님 페이지에 메뉴와 가격이 보여요"}
           </p>
         </section>
       ) : null}
 
-      {state.kind === "success" && state.menus.length > 0 ? (
+      {view === "success" && menus.length > 0 ? (
         <ul className={styles.list} aria-label="메뉴 목록">
-          {state.menus.map((menu) => (
+          {menus.map((menu) => (
             <li key={menu.id}>
               <MenuCard
                 name={menu.name}
                 price={menu.price}
                 soldOut={menu.is_sold_out}
-                onToggleSoldOut={() => void handleToggle(menu)}
+                onToggleSoldOut={() => handleToggle(menu)}
               />
             </li>
           ))}
         </ul>
       ) : null}
 
-      {state.kind === "success" ? (
+      {view === "success" ? (
         adding ? (
           <AddMenuForm
-            saving={addSaving}
-            onSubmit={(menu) => void handleAdd(menu)}
+            saving={addMutation.isPending}
+            onSubmit={(menu) => handleAdd(menu)}
             onCancel={() => setAdding(false)}
           />
         ) : (
@@ -248,12 +253,12 @@ export function MenuScreen() {
        * 마무리 버튼. 입력 카드가 열려 있을 때는 숨긴다 — 그때의 주 버튼은 카드 안의 "추가하기" 하나여야 한다.
        * 메뉴가 없으면 누를 수 없다. 무엇을 하면 되는지는 위의 빈 상태 문구가 이미 말한다.
        */}
-      {state.kind === "success" && !adding ? (
+      {view === "success" && !adding ? (
         <footer className={styles.footer} data-bottom-cta>
           <Button
             block
-            disabled={state.menus.length === 0}
-            onClick={() => handleDone(state.menus.length)}
+            disabled={menus.length === 0}
+            onClick={() => handleDone(menus.length)}
           >
             이 메뉴로 정하기
           </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BottomSheet } from "@/components/BottomSheet/BottomSheet";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
@@ -9,6 +9,8 @@ import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
 import type { NearbyTruck, SharedTruck } from "@/lib/mock/types";
+import { queryKeys } from "@/lib/query/keys";
+import { screenState } from "@/lib/query/screenState";
 import { formatHours, formatTime } from "@/lib/time";
 import { directionsUrl } from "../directions";
 import { NotifyButton } from "../NotifyButton";
@@ -27,6 +29,7 @@ type Props = {
  *
  * 목록(6-1)에 있는 것 — 상태 · 이름 · 거리 · 영업시간 · 위치 — 은 누르자마자 그린다.
  * 메뉴는 6-1에 없어서 창을 연 뒤 상세(6-2)를 받아 채운다. 그동안 메뉴 자리만 스켈레톤이다.
+ * 한 번 연 트럭은 다시 열면 받아 둔 메뉴를 바로 보이고 뒤에서 새로 받는다.
  *
  * 공유 페이지(`/t/:slug`)와 같은 덩어리를 같은 순서로 쓴다(상태 배지 · 길찾기 · 메뉴 카드 · 알림 버튼).
  * 시트에서 본 트럭과 링크로 받은 트럭이 같은 모양이어야 손님이 헷갈리지 않는다.
@@ -34,44 +37,26 @@ type Props = {
 export function TruckSheet({ truck, onClose }: Props) {
   return (
     <BottomSheet open={truck !== null} onClose={onClose} labelledBy="truck-sheet-title">
-      {/* 트럭이 바뀌면 메뉴 불러오기 상태를 처음부터 다시 시작한다 */}
+      {/* 트럭이 바뀌면 창 안을 처음부터 다시 그린다 */}
       {truck ? <SheetBody key={truck.id} truck={truck} onClose={onClose} /> : null}
     </BottomSheet>
   );
 }
 
-type Detail =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "success"; detail: SharedTruck | null };
-
 function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void }) {
-  const [detail, setDetail] = useState<Detail>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    /*
-     * 6-2 자리. 목데이터를 바로 부른다 — 실제 6-2 호출(lib/api/customer.ts)은 서버에서만 돈다.
-     * 이 화면은 브라우저에서 그려서 CORS가 풀려야 부를 수 있다(frontend.md "API 호출 코드는 아직 쓰지 마라").
-     */
-    const scenario = parseScenario(new URLSearchParams(window.location.search).get("mock"));
-    getMockSharedTruck(truck.share_slug, scenario)
-      .then((result) => {
-        if (!cancelled) setDetail({ kind: "success", detail: result });
-      })
-      .catch(() => {
-        if (!cancelled) setDetail({ kind: "error" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [truck.share_slug, attempt]);
-
-  function retry() {
-    setDetail({ kind: "loading" });
-    setAttempt((n) => n + 1);
-  }
+  /*
+   * 6-2 자리. 목데이터를 바로 부른다 — 실제 6-2 호출(lib/api/customer.ts)은 서버에서만 돈다.
+   * 이 화면은 브라우저에서 그려서 CORS가 풀려야 부를 수 있다(frontend.md "API 호출 코드는 아직 쓰지 마라").
+   */
+  const detailQuery = useQuery({
+    queryKey: queryKeys.sharedTruck(truck.share_slug),
+    queryFn: () =>
+      getMockSharedTruck(
+        truck.share_slug,
+        parseScenario(new URLSearchParams(window.location.search).get("mock")),
+      ),
+  });
+  const detail = screenState(detailQuery);
 
   const isOpen = truck.status === "open";
   const hours = formatHours(truck.open_time, truck.close_time);
@@ -125,7 +110,7 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
           오늘의 메뉴
         </h3>
 
-        {detail.kind === "loading" ? (
+        {detail === "loading" ? (
           <div className={styles.menuList} aria-busy="true" aria-label="메뉴 불러오는 중">
             {[0, 1].map((i) => (
               <span key={i} className={styles.skeletonCard} aria-hidden="true" />
@@ -133,18 +118,18 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
           </div>
         ) : null}
 
-        {detail.kind === "error" ? (
+        {detail === "error" ? (
           <div className={styles.message} role="alert">
             <p className={styles.messageDesc}>
               메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요
             </p>
-            <Button variant="secondary" onClick={retry}>
+            <Button variant="secondary" onClick={() => void detailQuery.refetch()}>
               다시 불러오기
             </Button>
           </div>
         ) : null}
 
-        {detail.kind === "success" ? <MenuList detail={detail.detail} /> : null}
+        {detail === "success" ? <MenuList detail={detailQuery.data ?? null} /> : null}
       </section>
 
       <NotifyButton />

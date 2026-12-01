@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
 import { clearSession, hasSession, subscribeSession } from "@/lib/auth/session";
@@ -88,9 +87,13 @@ export default function DevShortcutsPage() {
           <ul className={styles.group}>
             {links.map(([href, label]) => (
               <li key={href}>
-                <Link href={href}>
+                {/*
+                 * Link가 아니라 <a>로 페이지를 새로 불러온다. 목데이터(탭 메모리)와 React Query 캐시가
+                 * 비워져야 ?mock=error 같은 상황이 앞 화면에서 받아 둔 데이터에 가려지지 않는다
+                 */}
+                <a href={href}>
                   {label} — <code>{href}</code>
-                </Link>
+                </a>
               </li>
             ))}
           </ul>

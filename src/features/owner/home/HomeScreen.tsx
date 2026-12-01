@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog/ConfirmDialog";
 import { useToast } from "@/components/Toast/Toast";
@@ -20,18 +21,15 @@ import {
   setSessionHours,
 } from "@/lib/mock/sessions";
 import { getMyFoodTruck } from "@/lib/mock/trucks";
-import type { MyFoodTruck, TodaySession } from "@/lib/mock/types";
+import type { TodaySession } from "@/lib/mock/types";
+import { queryKeys } from "@/lib/query/keys";
+import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";
 import { formatHours as formatHoursText } from "@/lib/time";
 import { HoursSheet } from "./HoursSheet";
 import { LogoutButton } from "./LogoutButton";
 import { OpenDoneSheet } from "./OpenDoneSheet";
 import styles from "./HomeScreen.module.css";
-
-type State =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "success"; truck: MyFoodTruck; session: TodaySession | null };
 
 /**
  * 사장님 홈 (/owner). 피그마 `01 홈 / 빈 상태` · `12 홈 / 오픈 준비 완료` · `15 홈 / 영업 중`.
@@ -51,110 +49,100 @@ type State =
 export function HomeScreen() {
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const queryClient = useQueryClient();
+  /*
+   * 둘은 서로를 기다릴 이유가 없어서 동시에 출발한다.
+   * 오늘 세션은 위치 정하기·메뉴 정하기와 같은 캐시를 본다(lib/query/keys.ts).
+   * 다른 탭을 다녀오면 전에 받은 값을 바로 보이고 뒤에서 새로 받는다
+   */
+  const truckQuery = useQuery({ queryKey: queryKeys.myFoodTruck, queryFn: getMyFoodTruck });
+  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
   /** 머리말에 보일 로그인 계정. 서버에서 그릴 때는 저장소가 없어서 null이다 */
   const account = useSyncExternalStore(subscribeSession, getSignedInAccount, () => null);
-  /** 오픈·마감 요청이 진행 중. 연타로 두 번 보내지 않게 막는다 */
-  const [pending, setPending] = useState(false);
   const [closeAsking, setCloseAsking] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   /** 오픈 직후 뜨는 시트(피그마 13·14). 링크를 바로 보내게 한다 */
   const [openDone, setOpenDone] = useState(false);
-  const [hoursSaving, setHoursSaving] = useState(false);
-  /** 시트 안에 보여줄 실패 문구. 시트가 떠 있는 동안 토스트는 창 뒤에 깔려 보이지 않는다 */
-  const [hoursError, setHoursError] = useState<string>();
-  const [closeError, setCloseError] = useState<string>();
   /** 카카오톡 공유 창을 여는 중. SDK를 처음 불러올 때 1~2초 걸린다 */
   const [sharing, setSharing] = useState(false);
 
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
-    try {
-      // 둘은 서로를 기다릴 이유가 없다. 같이 보내야 화면이 두 배로 늦지 않는다
-      const [truck, session] = await Promise.all([
-        getMyFoodTruck(),
-        getTodaySession(),
-      ]);
-      if (!truck) {
-        // 트럭이 없으면 보여 줄 홈이 없다. 스켈레톤을 그대로 둔 채 등록 화면으로 보낸다.
-        // 뒤로가기로 빈 홈에 돌아오지 않게 기록을 바꿔 넣는다
-        router.replace("/owner/setup");
-        return;
-      }
-      setState({ kind: "success", truck, session });
-    } catch {
-      setState({ kind: "error" });
-    }
-  }, [router]);
-
+  /**
+   * 트럭이 없는 사장님(null). 등록 화면으로 보낸다.
+   * 새로 받는 중이면 기다린다 — 방금 등록하고 넘어왔는데 캐시에 남은 옛 "없음"을 보고 되돌려 보내면 안 된다
+   */
+  const noTruck = truckQuery.data === null && !truckQuery.isFetching;
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    // 보여 줄 홈이 없다. 스켈레톤을 그대로 둔 채 보낸다. 뒤로가기로 빈 홈에 돌아오지 않게 기록을 바꿔 넣는다
+    if (noTruck) router.replace("/owner/setup");
+  }, [noTruck, router]);
 
+  /**
+   * 저장한 결과를 오늘 세션 캐시에 바로 넣는다. 다시 불러오지 않는다 —
+   * 시험용 주소(?session=preparing)는 불러올 때마다 견본을 새로 줘서, 다시 불러오면 방금 한 오픈이 되돌아간다
+   */
   function patchSession(next: Partial<TodaySession>) {
-    setState((prev) =>
-      prev.kind === "success" && prev.session
-        ? { ...prev, session: { ...prev.session, ...next } }
-        : prev,
+    queryClient.setQueryData<TodaySession | null>(queryKeys.todaySession, (prev) =>
+      prev ? { ...prev, ...next } : prev,
     );
   }
 
-  async function handleSaveHours(
-    session: TodaySession,
-    openTime: string,
-    closeTime: string,
-  ) {
-    if (hoursSaving) return;
-    setHoursSaving(true);
-    setHoursError(undefined);
-    try {
-      const result = await setSessionHours(session.id, {
-        open_time: openTime,
-        close_time: closeTime,
-      });
+  const hoursMutation = useMutation({
+    mutationFn: (vars: { sessionId: number; openTime: string; closeTime: string }) =>
+      setSessionHours(vars.sessionId, { open_time: vars.openTime, close_time: vars.closeTime }),
+    onSuccess: (result) => {
       patchSession({ open_time: result.open_time, close_time: result.close_time });
       setHoursOpen(false);
       // "영업시간 저장하기"를 눌렀으니 토스트도 같은 말을 쓴다
       toast("영업시간을 저장했어요");
-    } catch {
-      // 창을 닫지 않는다. 굴려 놓은 값을 그대로 두고 다시 누르게 한다
-      setHoursError("영업시간을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요");
-    } finally {
-      setHoursSaving(false);
-    }
-  }
+    },
+    // 실패하면 창을 닫지 않는다. 굴려 놓은 값을 그대로 두고 창 안의 문구로 다시 누르게 한다
+  });
 
-  async function handleOpen(session: TodaySession) {
-    if (pending) return;
-    setPending(true);
-    try {
-      const result = await openSession(session.id);
+  const openMutation = useMutation({
+    mutationFn: (sessionId: number) => openSession(sessionId),
+    onSuccess: (result) => {
       patchSession({ status: result.status });
       // 토스트 대신 오픈 완료 시트를 띄운다. 시트 제목이 "오픈했어요"로 같은 말을 한다
       setOpenDone(true);
-    } catch {
+    },
+    onError: () => {
       toast("오픈하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", "notice");
-    } finally {
-      setPending(false);
-    }
-  }
+    },
+  });
 
-  async function handleClose(session: TodaySession) {
-    if (pending) return;
-    setPending(true);
-    setCloseError(undefined);
-    try {
-      const result = await closeSession(session.id);
+  const closeMutation = useMutation({
+    mutationFn: (sessionId: number) => closeSession(sessionId),
+    onSuccess: (result) => {
       patchSession({ status: result.status });
       setCloseAsking(false);
       toast("오늘 영업을 마감했어요");
-    } catch {
-      // 확인창이 열려 있어 토스트는 창 뒤에 깔린다. 창 안에 보여준다
-      setCloseError("마감하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요");
-    } finally {
-      setPending(false);
-    }
+    },
+    // 실패하면 확인창이 열려 있어 토스트가 창 뒤에 깔린다. 창 안에 보여준다(closeError)
+  });
+
+  /** 오픈·마감 요청이 진행 중. 연타로 두 번 보내지 않게 막는다 */
+  const pending = openMutation.isPending || closeMutation.isPending;
+  /** 창 안에 보여줄 실패 문구. 창이 떠 있는 동안 토스트는 창 뒤에 깔려 보이지 않는다 */
+  const hoursError = hoursMutation.isError
+    ? "영업시간을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요"
+    : undefined;
+  const closeError = closeMutation.isError
+    ? "마감하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요"
+    : undefined;
+
+  function handleSaveHours(session: TodaySession, openTime: string, closeTime: string) {
+    if (hoursMutation.isPending) return;
+    hoursMutation.mutate({ sessionId: session.id, openTime, closeTime });
+  }
+
+  function handleOpen(session: TodaySession) {
+    if (pending) return;
+    openMutation.mutate(session.id);
+  }
+
+  function handleClose(session: TodaySession) {
+    if (pending) return;
+    closeMutation.mutate(session.id);
   }
 
   async function handleCopyLink(shareUrl: string) {
@@ -187,9 +175,10 @@ export function HomeScreen() {
     }
   }
 
-  if (state.kind === "loading") return <HomeSkeleton />;
+  const truck = truckQuery.data;
+  const session = sessionQuery.data;
 
-  if (state.kind === "error") {
+  if (screenState(truckQuery, sessionQuery) === "error") {
     return (
       <main className={styles.screen}>
         {/* 홈을 못 불러와도 나갈 수는 있어야 한다 */}
@@ -202,7 +191,13 @@ export function HomeScreen() {
             인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시
             불러와 주세요
           </p>
-          <Button variant="secondary" onClick={() => void load()}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void truckQuery.refetch();
+              void sessionQuery.refetch();
+            }}
+          >
             다시 불러오기
           </Button>
         </section>
@@ -210,7 +205,8 @@ export function HomeScreen() {
     );
   }
 
-  const { truck, session } = state;
+  // 불러오는 중이거나, 트럭이 없어 등록 화면으로 가는 중이다
+  if (!truck || session === undefined) return <HomeSkeleton />;
 
   if (session?.status === "closed") {
     return (
@@ -336,7 +332,7 @@ export function HomeScreen() {
               block
               loading={pending}
               disabled={!session || !ready}
-              onClick={() => session && void handleOpen(session)}
+              onClick={() => session && handleOpen(session)}
             >
               🎉 지금 오픈하기
             </Button>
@@ -353,10 +349,10 @@ export function HomeScreen() {
         cancelLabel="계속 영업할래요"
         confirmLoading={pending}
         error={closeError}
-        onConfirm={() => session && void handleClose(session)}
+        onConfirm={() => session && handleClose(session)}
         onCancel={() => {
           setCloseAsking(false);
-          setCloseError(undefined);
+          closeMutation.reset();
         }}
       />
 
@@ -364,14 +360,14 @@ export function HomeScreen() {
         open={hoursOpen}
         openTime={session?.open_time ?? null}
         closeTime={session?.close_time ?? null}
-        saving={hoursSaving}
+        saving={hoursMutation.isPending}
         error={hoursError}
         onSave={(openTime, closeTime) =>
-          session && void handleSaveHours(session, openTime, closeTime)
+          session && handleSaveHours(session, openTime, closeTime)
         }
         onClose={() => {
           setHoursOpen(false);
-          setHoursError(undefined);
+          hoursMutation.reset();
         }}
       />
 

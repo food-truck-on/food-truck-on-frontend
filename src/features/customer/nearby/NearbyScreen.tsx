@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { DEFAULT_CENTER, useKakaoMap } from "@/lib/map/kakao";
 import { getNearbyTrucks, mockPositionOverride } from "@/lib/mock/nearbyTrucks";
 import type { NearbyTruck } from "@/lib/mock/types";
+import { queryKeys } from "@/lib/query/keys";
+import { screenState } from "@/lib/query/screenState";
 import { formatHours } from "@/lib/time";
 import { StatusBadge } from "../StatusBadge";
 import { NearbyMap } from "./NearbyMap";
@@ -38,11 +41,6 @@ type Where =
  */
 type NoLocationReason = "skipped" | "denied" | "failed" | "unsupported";
 
-type List =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "success"; trucks: NearbyTruck[] };
-
 /**
  * 손님 — 주변 트럭 (/nearby). 피그마 손님 `01 지도` + `02 트럭 상세 시트`(화면흐름도 v4).
  * 하단 탭은 없다. 지도 + 목록 + 시트 구조다(design-system.md "BottomNav").
@@ -62,35 +60,44 @@ type List =
 export function NearbyScreen() {
   const mapStatus = useKakaoMap();
   const [where, setWhere] = useState<Where>({ kind: "checking" });
-  const [list, setList] = useState<List>({ kind: "loading" });
   const [selected, setSelected] = useState<NearbyTruck | null>(null);
-  /** 늦게 도착한 옛 응답이 새 응답을 덮지 않게 요청마다 번호를 붙인다 */
-  const requestId = useRef(0);
+  /** 새로고침으로 위치를 다시 받는 중. 그동안 목록 자리를 스켈레톤으로 둔다 */
+  const [relocating, setRelocating] = useState(false);
+  const queryClient = useQueryClient();
 
-  const load = useCallback(async (position: LatLng | null) => {
-    const id = ++requestId.current;
-    setList({ kind: "loading" });
-    try {
-      const trucks = await getNearbyTrucks(position);
-      if (id !== requestId.current) return;
-      const visitable = trucks.filter(isVisitable);
-      setList({
-        kind: "success",
-        // 위치가 있으면 서버가 준 가까운 순 그대로. 없으면 영업 중인 곳을 앞으로 (같은 묶음은 받은 순서대로)
-        trucks: position ? visitable : visitable.sort(byOpenFirst),
-      });
-    } catch {
-      if (id === requestId.current) setList({ kind: "error" });
-    }
-  }, []);
+  const position = where.kind === "found" ? where.position : null;
+  const ready = where.kind === "found" || where.kind === "none";
 
-  const browseWithout = useCallback(
-    (reason: NoLocationReason) => {
-      setWhere({ kind: "none", reason });
-      void load(null);
+  /*
+   * 위치가 곧 쿼리 키다(lib/query/keys.ts). 위치가 바뀌면 다른 목록을 부르고,
+   * 늦게 도착한 옛 위치의 응답은 새 위치의 목록을 덮지 않는다.
+   * 위치를 정하기 전(권한 확인·안내 화면)에는 부르지 않는다.
+   */
+  const listQuery = useQuery({
+    queryKey: queryKeys.nearbyTrucks(position),
+    queryFn: async () => {
+      const visitable = (await getNearbyTrucks(position)).filter(isVisitable);
+      // 위치가 있으면 서버가 준 가까운 순 그대로. 없으면 영업 중인 곳을 앞으로 (같은 묶음은 받은 순서대로)
+      return position ? visitable : visitable.sort(byOpenFirst);
     },
-    [load],
+    enabled: ready,
+  });
+
+  /**
+   * 이 위치의 목록을 처음부터 다시 받는다. 있던 목록을 비우고 스켈레톤부터 그린다.
+   * 손님이 당겨서 새로고침했으면 "새로 찾는 중"이 눈에 보여야 한다
+   */
+  const reload = useCallback(
+    (at: LatLng | null) => {
+      void queryClient.resetQueries({ queryKey: queryKeys.nearbyTrucks(at), exact: true });
+    },
+    [queryClient],
   );
+
+  const browseWithout = useCallback((reason: NoLocationReason) => {
+    setRelocating(false);
+    setWhere({ kind: "none", reason });
+  }, []);
 
   /**
    * 위치를 한 번 받는다. 권한을 아직 정하지 않은 손님이면 이때 브라우저가 묻는다.
@@ -102,8 +109,8 @@ export function NearbyScreen() {
   const locate = useCallback((again = false) => {
     const override = mockPositionOverride();
     if (override) {
+      if (again) reload(override);
       setWhere({ kind: "found", position: override });
-      void load(override);
       return;
     }
     if (!("geolocation" in navigator)) {
@@ -111,13 +118,15 @@ export function NearbyScreen() {
       return;
     }
 
-    if (again) setList({ kind: "loading" });
+    if (again) setRelocating(true);
     else setWhere({ kind: "locating" });
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const position = { lat: coords.latitude, lng: coords.longitude };
+        // 같은 자리면 키가 같아서 저절로 다시 받지 않는다. 새로고침이면 직접 비우고 다시 받는다
+        if (again) reload(position);
+        setRelocating(false);
         setWhere({ kind: "found", position });
-        void load(position);
       },
       (error) => {
         browseWithout(error.code === error.PERMISSION_DENIED ? "denied" : "failed");
@@ -125,7 +134,7 @@ export function NearbyScreen() {
       // 몇 미터 오차는 상관없다. 빨리 받는 쪽을 고른다. 5분 안에 받은 위치는 다시 쓴다
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
-  }, [browseWithout, load]);
+  }, [browseWithout, reload]);
 
   useEffect(() => {
     let cancelled = false;
@@ -165,19 +174,18 @@ export function NearbyScreen() {
     } else if (where.kind === "none" && where.reason === "failed") {
       locate();
     } else {
-      void load(null);
+      reload(null);
     }
-  }, [where, locate, load]);
+  }, [where, locate, reload]);
 
-  const ready = where.kind === "found" || where.kind === "none";
-  const pull = usePullToRefresh(refresh, ready && selected === null && list.kind !== "loading");
+  const listView = ready && !relocating ? screenState(listQuery) : "loading";
+  const pull = usePullToRefresh(refresh, ready && selected === null && listView !== "loading");
 
   if (where.kind === "asking") {
     return <AskLocation onAllow={() => locate()} onSkip={() => browseWithout("skipped")} />;
   }
 
-  const position = where.kind === "found" ? where.position : null;
-  const trucks = list.kind === "success" ? list.trucks : [];
+  const trucks = listView === "success" ? (listQuery.data ?? []) : [];
   const openCount = trucks.filter((t) => t.status === "open").length;
   const first = trucks[0];
   const center = selected
@@ -204,7 +212,7 @@ export function NearbyScreen() {
           type="button"
           className={styles.locate}
           aria-label={position ? "내 위치에서 다시 찾기" : "내 위치로 찾기"}
-          disabled={!ready || list.kind === "loading"}
+          disabled={listView === "loading"}
           // "위치 없이 둘러보기"를 골랐던 손님에게는 이 버튼이 위치를 켜는 버튼이다
           onClick={() =>
             where.kind === "none" && where.reason === "skipped" ? locate() : refresh()
@@ -236,23 +244,23 @@ export function NearbyScreen() {
           {position ? "가까운 순" : "영업 중인 곳부터"}
         </h2>
 
-        {!ready || list.kind === "loading" ? (
+        {listView === "loading" ? (
           <ListSkeleton label={ready ? "주변 트럭 불러오는 중" : "내 위치 찾는 중"} />
         ) : null}
 
-        {ready && list.kind === "error" ? (
+        {listView === "error" ? (
           <div className={styles.message} role="alert">
             <p className={styles.messageTitle}>주변 트럭을 불러오지 못했어요</p>
             <p className={styles.messageDesc}>
               인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시 불러와 주세요
             </p>
-            <Button variant="secondary" onClick={() => void load(position)}>
+            <Button variant="secondary" onClick={() => void listQuery.refetch()}>
               다시 불러오기
             </Button>
           </div>
         ) : null}
 
-        {ready && list.kind === "success" && trucks.length === 0 ? (
+        {listView === "success" && trucks.length === 0 ? (
           <div className={styles.message}>
             <p className={styles.messageIcon} aria-hidden="true">
               🚚

@@ -1,7 +1,8 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { useToast } from "@/components/Toast/Toast";
@@ -9,13 +10,10 @@ import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
 import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
 import { getTodaySession, setSessionLocation } from "@/lib/mock/sessions";
 import type { SavedLocation, TodaySession } from "@/lib/mock/types";
+import { queryKeys } from "@/lib/query/keys";
+import { screenState } from "@/lib/query/screenState";
 import { LocationMap } from "./LocationMap";
 import styles from "./LocationScreen.module.css";
-
-type State =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "success"; session: TodaySession | null; places: SavedLocation[] };
 
 /**
  * 고른 위치. 자주 가는 장소에서 골랐으면 locationId가 있고,
@@ -48,32 +46,55 @@ export function LocationScreen() {
   const router = useRouter();
   const toast = useToast();
   const mapStatus = useKakaoMap();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const queryClient = useQueryClient();
+  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const placesQuery = useQuery({
+    queryKey: queryKeys.savedLocations,
+    // 고정한 장소를 위로. select가 아니라 여기서 정렬한다 — 별을 끈 장소가 머무는 자리(applyFavorite)를 캐시에 그대로 둬야 한다
+    queryFn: async () => sortByFavorite(await getSavedLocations()),
+  });
   const [picked, setPicked] = useState<Picked | null>(null);
   /** 현재 위치를 찾는 중. 권한 창 → 좌표 → 주소 변환까지 몇 초 걸린다 */
   const [locating, setLocating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  /** 별 켜기·끄기 요청이 진행 중인 장소. 연타로 순서가 여러 번 뒤바뀌지 않게 막는다 */
-  const [favoritePendingId, setFavoritePendingId] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
-    try {
-      const [session, places] = await Promise.all([
-        getTodaySession(),
-        getSavedLocations(),
-      ]);
-      setState({ kind: "success", session, places: sortByFavorite(places) });
-    } catch {
-      setState({ kind: "error" });
-    }
-  }, []);
+  /** 별 켜기·끄기. 진행 중에는 다른 별도 막는다 — 연타로 순서가 여러 번 뒤바뀌지 않게 */
+  const favoriteMutation = useMutation({
+    mutationFn: (place: SavedLocation) => setLocationFavorite(place.id, !place.is_favorite),
+    onSuccess: (result) => {
+      queryClient.setQueryData<SavedLocation[]>(queryKeys.savedLocations, (prev) =>
+        prev ? applyFavorite(prev, result.id, result.is_favorite) : prev,
+      );
+      // 성공 토스트는 띄우지 않는다. 별 색·"고정" 글자·순서가 바로 바뀌어 결과가 눈앞에 보인다
+    },
+    onError: () => {
+      toast("고정하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", "notice");
+    },
+  });
 
-  useEffect(() => {
-    // 화면에 들어오자마자 목록을 불러온다. 결과를 받은 뒤 상태를 바꾸는 게 목적이다
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+  const saveMutation = useMutation({
+    mutationFn: (vars: { session: TodaySession; picked: Picked }) =>
+      setSessionLocation(vars.session.id, {
+        location_id: vars.picked.locationId,
+        latitude: vars.picked.lat,
+        longitude: vars.picked.lng,
+        location_label: vars.picked.label,
+      }),
+    onSuccess: (result) => {
+      // 홈의 "위치" 줄이 같은 캐시를 본다. 홈에 가자마자 새 위치가 보인다
+      queryClient.setQueryData<TodaySession | null>(queryKeys.todaySession, (prev) =>
+        prev ? { ...prev, location_label: result.location_label } : prev,
+      );
+      // "이 위치로 정하기"를 눌렀으니 토스트도 같은 말을 쓴다. 토스트는 앱 전체에 걸려 있어 홈에서도 보인다
+      toast("위치를 정했어요");
+      router.push("/owner");
+    },
+    onError: () => {
+      toast(
+        "위치를 정하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
+        "notice",
+      );
+    },
+  });
 
   function pickPlace(place: SavedLocation) {
     setPicked({
@@ -85,22 +106,9 @@ export function LocationScreen() {
     });
   }
 
-  async function handleFavorite(place: SavedLocation) {
-    if (favoritePendingId !== null) return;
-    setFavoritePendingId(place.id);
-    try {
-      const result = await setLocationFavorite(place.id, !place.is_favorite);
-      setState((prev) =>
-        prev.kind === "success"
-          ? { ...prev, places: applyFavorite(prev.places, result.id, result.is_favorite) }
-          : prev,
-      );
-      // 성공 토스트는 띄우지 않는다. 별 색·"고정" 글자·순서가 바로 바뀌어 결과가 눈앞에 보인다
-    } catch {
-      toast("고정하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", "notice");
-    } finally {
-      setFavoritePendingId(null);
-    }
+  function handleFavorite(place: SavedLocation) {
+    if (favoriteMutation.isPending) return;
+    favoriteMutation.mutate(place);
   }
 
   /**
@@ -148,29 +156,14 @@ export function LocationScreen() {
     );
   }
 
-  async function handleSave(session: TodaySession) {
-    if (!picked || saving) return;
-    setSaving(true);
-    try {
-      await setSessionLocation(session.id, {
-        location_id: picked.locationId,
-        latitude: picked.lat,
-        longitude: picked.lng,
-        location_label: picked.label,
-      });
-      // "이 위치로 정하기"를 눌렀으니 토스트도 같은 말을 쓴다. 토스트는 앱 전체에 걸려 있어 홈에서도 보인다
-      toast("위치를 정했어요");
-      router.push("/owner");
-    } catch {
-      toast(
-        "위치를 정하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
-        "notice",
-      );
-      setSaving(false);
-    }
+  function handleSave(session: TodaySession) {
+    if (!picked || saveMutation.isPending) return;
+    saveMutation.mutate({ session, picked });
   }
 
-  const places = state.kind === "success" ? state.places : [];
+  const view = screenState(sessionQuery, placesQuery);
+  const places = placesQuery.data ?? [];
+  const session = sessionQuery.data ?? null;
   const first = places[0];
   const center = picked
     ? { lat: picked.lat, lng: picked.lng }
@@ -206,22 +199,28 @@ export function LocationScreen() {
           자주 가는 장소
         </h2>
 
-        {state.kind === "loading" ? <PlaceSkeleton /> : null}
+        {view === "loading" ? <PlaceSkeleton /> : null}
 
-        {state.kind === "error" ? (
+        {view === "error" ? (
           <div className={styles.message} role="alert">
             <p className={styles.messageTitle}>자주 가는 장소를 불러오지 못했어요</p>
             <p className={styles.messageDesc}>
               인터넷 연결이 끊겼거나 서버에 문제가 있어요.
               연결을 확인한 뒤 다시 불러와 주세요
             </p>
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void sessionQuery.refetch();
+                void placesQuery.refetch();
+              }}
+            >
               다시 불러오기
             </Button>
           </div>
         ) : null}
 
-        {state.kind === "success" && places.length === 0 ? (
+        {view === "success" && places.length === 0 ? (
           <div className={styles.message}>
             <p className={styles.messageTitle}>저장한 장소가 아직 없어요</p>
             <p className={styles.messageDesc}>
@@ -246,14 +245,14 @@ export function LocationScreen() {
                     type="button"
                     aria-pressed={place.is_favorite}
                     aria-label={`${place.name} 맨 위에 고정`}
-                    disabled={favoritePendingId !== null}
+                    disabled={favoriteMutation.isPending}
                     className={[
                       styles.placeStar,
                       place.is_favorite ? styles.placeStarOn : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    onClick={() => void handleFavorite(place)}
+                    onClick={() => handleFavorite(place)}
                   >
                     <Icon name="star" />
                   </button>
@@ -285,7 +284,7 @@ export function LocationScreen() {
         ) : null}
       </section>
 
-      {state.kind === "success" && !state.session ? (
+      {view === "success" && !session ? (
         // 오늘 세션이 없으면 위치를 저장할 곳이 없다. 5-1이 이때 무엇을 주는지 백엔드에 물어본 상태다
         <p className={styles.notice} role="status">
           오늘 영업 정보를 불러오지 못해 위치를 저장할 수 없어요. 홈에서 다시 들어와 주세요
@@ -295,12 +294,11 @@ export function LocationScreen() {
       <div className={styles.footer} data-bottom-cta>
         <Button
           block
-          loading={saving}
-          disabled={!picked || state.kind !== "success" || !state.session}
+          // 저장한 뒤 홈으로 넘어갈 때까지 로딩으로 둔다. 그 사이에 다시 눌리지 않는다
+          loading={saveMutation.isPending || saveMutation.isSuccess}
+          disabled={!picked || view !== "success" || !session}
           onClick={() => {
-            if (state.kind === "success" && state.session) {
-              void handleSave(state.session);
-            }
+            if (view === "success" && session) handleSave(session);
           }}
         >
           이 위치로 정하기
