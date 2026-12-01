@@ -9,8 +9,11 @@ type Props = {
   open: boolean;
   /** 질문으로 쓴다. "오늘 영업을 마감할까요?" */
   title: string;
-  /** 누르면 무엇이 바뀌는지. "손님 지도에서 '영업 종료'로 바뀌어요" */
-  description?: string;
+  /**
+   * 누르면 무엇이 바뀌는지. "손님 지도에서 '영업 종료'로 바뀌어요"
+   * 문장이 여럿이면 배열로 넘긴다. 한 문장씩 줄을 바꿔서 문장이 줄 중간에서 끊기지 않는다
+   */
+  description?: string | readonly string[];
   /** 제목 위 이모지. 피그마 17번의 🌙 자리 */
   icon?: string;
   /** 누르면 일어나는 일을 말한다. "확인"이 아니라 "마감하기" */
@@ -68,7 +71,13 @@ export function ConfirmDialog({
         </h2>
         {description ? (
           <p id={descriptionId} className={styles.description}>
-            {description}
+            {typeof description === "string"
+              ? description
+              : description.map((line) => (
+                  <span key={line} className={styles.line}>
+                    {line}
+                  </span>
+                ))}
           </p>
         ) : null}
       </div>

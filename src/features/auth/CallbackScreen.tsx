@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button/Button";
-import { saveSession } from "@/lib/auth/session";
+import { useToast } from "@/components/Toast/Toast";
+import { getSignedInAccount, saveSession } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
 import { socialLogin } from "@/lib/mock/auth";
 import type { SocialProvider } from "@/lib/mock/types";
@@ -21,11 +22,12 @@ type Props = {
  * 카카오·구글 인증 페이지에서 돌아오는 자리(/login/callback).
  *
  *   error=access_denied → 취소 화면. 사용자가 일부러 닫은 것이라 실패와 문구를 다르게 쓴다
- *   code 있음          → 로딩 → 백엔드 로그인 → 세션 저장 → 사장님 홈
+ *   code 있음          → 로딩 → 백엔드 로그인 → 세션 저장 → 사장님 홈 + "김달인님, 카카오로 로그인했어요"
  *   그 밖              → 실패 화면
  */
 export function CallbackScreen({ provider, code, error }: Props) {
   const router = useRouter();
+  const toast = useToast();
   const [failed, setFailed] = useState(false);
   /*
    * 개발 모드(StrictMode)는 effect를 두 번 실행한다. 실제 인증 code는 한 번 쓰면 버려져서
@@ -43,12 +45,23 @@ export function CallbackScreen({ provider, code, error }: Props) {
 
     socialLogin(provider, code)
       .then((result) => {
-        saveSession(result);
+        saveSession(result, provider);
+        /*
+         * 누구로 들어왔는지 알린다. 카카오·구글 계정이 여럿인 사장님이 다른 계정으로 들어왔으면
+         * 여기서 바로 안다. 토스트는 루트 레이아웃에 있어서 홈으로 넘어가도 남는다.
+         * 저장소가 막혀 세션을 못 읽으면 이름 없이 알린다.
+         */
+        const account = getSignedInAccount();
+        toast(
+          account
+            ? `${account.displayName}, ${name}로 로그인했어요`
+            : `${name}로 로그인했어요`,
+        );
         // 뒤로가기로 이 화면에 다시 오지 않게 기록을 바꿔 넣는다
         router.replace("/owner");
       })
       .catch(() => setFailed(true));
-  }, [provider, code, error, router]);
+  }, [provider, code, error, router, toast, name]);
 
   if (cancelled) {
     return (

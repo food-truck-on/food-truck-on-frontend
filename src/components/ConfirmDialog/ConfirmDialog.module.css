@@ -14,14 +14,25 @@
   font: var(--font-display);
 }
 
+/*
+ * 가운데 정렬 글이 두 줄로 넘치면 마지막 줄에 한두 단어만 남아 끊겨 보인다.
+ * balance는 줄 길이를 고르게 나눈다. 지원하지 않는 브라우저에서는 전처럼 그려질 뿐이다
+ */
 .title {
   font: var(--font-title);
   color: var(--text-default);
+  text-wrap: balance;
 }
 
 .description {
   font: var(--font-body);
   color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+/* 여러 문장을 넘겼을 때 한 문장이 한 줄. 넘치면 그 문장 안에서만 고르게 나뉜다 */
+.line {
+  display: block;
 }
 
 /* 오류 전용 색 토큰이 없다. TextInput의 error와 같은 임시값을 쓴다(status.md "오류 색 토큰") */

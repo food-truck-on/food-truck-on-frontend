@@ -1,4 +1,4 @@
-import type { SocialLoginResult } from "@/lib/mock/types";
+import type { SocialLoginResult, SocialProvider } from "@/lib/mock/types";
 
 /**
  * 로그인 상태. 지금은 목 로그인 결과를 브라우저(localStorage)에 둔다.
@@ -14,13 +14,28 @@ const KEY = "food-truck-on:session";
 /** 같은 탭 안에서 로그인·로그아웃을 알리는 신호. storage 이벤트는 다른 탭에서만 온다 */
 const CHANGE_EVENT = "food-truck-on:session-change";
 
-type Session = Pick<SocialLoginResult, "access_token" | "refresh_token" | "user">;
+/**
+ * provider는 로그인 응답(명세 1-1)에 없다. 사장님이 누른 버튼으로 프론트가 이미 알고 있어서 함께 둔다.
+ * "어느 계정으로 들어와 있는지"를 보이는 데만 쓴다(로그인 토스트, 로그아웃 확인창).
+ */
+type Session = Pick<SocialLoginResult, "access_token" | "refresh_token" | "user"> & {
+  provider: SocialProvider;
+};
 
-export function saveSession(result: SocialLoginResult): void {
+/** 화면에 보일 로그인 계정. 토큰은 내보내지 않는다 */
+export type SignedInAccount = {
+  /** "김달인님". 닉네임이 비어 오면 "사장님" */
+  displayName: string;
+  /** 이 기능 전에 저장된 세션에는 없다 */
+  provider: SocialProvider | null;
+};
+
+export function saveSession(result: SocialLoginResult, provider: SocialProvider): void {
   const session: Session = {
     access_token: result.access_token,
     refresh_token: result.refresh_token,
     user: result.user,
+    provider,
   };
   try {
     localStorage.setItem(KEY, JSON.stringify(session));
@@ -44,6 +59,45 @@ export function hasSession(): boolean {
     return localStorage.getItem(KEY) !== null;
   } catch {
     return false;
+  }
+}
+
+/** 같은 세션이면 같은 객체를 돌려준다. useSyncExternalStore는 값이 바뀌면 매번 다시 그린다 */
+let cachedRaw: string | null = null;
+let cachedAccount: SignedInAccount | null = null;
+
+/**
+ * 지금 로그인한 계정. 로그인하지 않았거나 읽을 수 없으면 null.
+ * `subscribeSession`과 함께 useSyncExternalStore에 넘겨도 된다.
+ *
+ * 카카오 닉네임은 사장님이 동의하지 않으면 비어 올 수 있다. 그때는 "사장님"으로 부른다.
+ */
+export function getSignedInAccount(): SignedInAccount | null {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+  if (raw === cachedRaw) return cachedAccount;
+  cachedRaw = raw;
+  cachedAccount = raw === null ? null : parseAccount(raw);
+  return cachedAccount;
+}
+
+function parseAccount(raw: string): SignedInAccount | null {
+  try {
+    const session = JSON.parse(raw) as Partial<Session>;
+    const nickname = session.user?.nickname?.trim();
+    return {
+      displayName: nickname ? `${nickname}님` : "사장님",
+      provider:
+        session.provider === "kakao" || session.provider === "google"
+          ? session.provider
+          : null,
+    };
+  } catch {
+    return null;
   }
 }
 

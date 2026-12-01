@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog/ConfirmDialog";
 import { useToast } from "@/components/Toast/Toast";
+import {
+  getSignedInAccount,
+  subscribeSession,
+  type SignedInAccount,
+} from "@/lib/auth/session";
+import { PROVIDER_NAME } from "@/lib/auth/social";
 import { shareToKakao } from "@/lib/kakao/share";
 import {
   closeSession,
@@ -46,6 +52,8 @@ export function HomeScreen() {
   const router = useRouter();
   const toast = useToast();
   const [state, setState] = useState<State>({ kind: "loading" });
+  /** 머리말에 보일 로그인 계정. 서버에서 그릴 때는 저장소가 없어서 null이다 */
+  const account = useSyncExternalStore(subscribeSession, getSignedInAccount, () => null);
   /** 오픈·마감 요청이 진행 중. 연타로 두 번 보내지 않게 막는다 */
   const [pending, setPending] = useState(false);
   const [closeAsking, setCloseAsking] = useState(false);
@@ -221,8 +229,12 @@ export function HomeScreen() {
     <main className={styles.screen}>
       <header className={isOpen ? styles.headerOpen : styles.header}>
         <div className={styles.headerTop}>
-          {/* 내 가게 이름. 방금 등록한 이름이 맞게 들어갔는지 홈에서 바로 보인다(2026-11-17) */}
-          <p className={styles.truckName}>{truck.name}</p>
+          <div className={styles.identity}>
+            {/* 내 가게 이름. 방금 등록한 이름이 맞게 들어갔는지 홈에서 바로 보인다(2026-11-17) */}
+            <p className={styles.truckName}>{truck.name}</p>
+            {/* 누구로 들어와 있는지. 바로 옆 로그아웃 아이콘과 한 덩어리로 읽힌다 */}
+            {account ? <p className={styles.account}>{accountLabel(account)}</p> : null}
+          </div>
           {/* 설정·로그아웃은 탭이 아니다. 홈 상단 아이콘으로 둔다(design-system.md BottomNav) */}
           <LogoutButton />
         </div>
@@ -491,6 +503,13 @@ function HomeSkeleton() {
       </ul>
     </main>
   );
+}
+
+/** "김달인님 · 카카오 로그인". 제공자를 모르는 예전 세션이면 이름만 */
+function accountLabel(account: SignedInAccount): string {
+  return account.provider
+    ? `${account.displayName} · ${PROVIDER_NAME[account.provider]} 로그인`
+    : account.displayName;
 }
 
 /** 위치와 메뉴가 둘 다 있어야 오픈할 수 있다. 명세 5-2의 조건과 같다 */
