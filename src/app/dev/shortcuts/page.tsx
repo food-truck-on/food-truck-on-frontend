@@ -6,7 +6,7 @@ import { clearSession, hasSession, subscribeSession } from "@/lib/auth/session";
 import styles from "../components/page.module.css";
 
 /*
- * 개발 전용 바로가기. **배포 전(11/8) /dev 폴더째 지운다**(frontend.md 라우팅 표).
+ * 개발 전용 바로가기. **개발 서버에서만 열린다** — 배포 주소에서는 app/dev/layout.tsx가 막는다(frontend.md 라우팅 표).
  * 11/4에 / 자리에 임시로 두었던 목록을 시작 화면이 생기면서 여기로 옮겼다.
  */
 const groups = [

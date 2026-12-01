@@ -11,7 +11,7 @@ import { Toggle } from "@/components/Toggle/Toggle";
 import styles from "./page.module.css";
 
 /*
- * 개발 전용 확인 페이지. 배포 전에 이 폴더째 지운다.
+ * 개발 전용 확인 페이지. 개발 서버에서만 열린다 — 배포 주소에서는 app/dev/layout.tsx가 막는다.
  * docs/frontend.md 라우팅 표에도 그렇게 적어두었다.
  *
  * 긴 문구로 테스트한다 — 메뉴명은 실제로 15자를 넘는다.
@@ -69,7 +69,7 @@ export default function ComponentsPreviewPage() {
       <header>
         <h1 className={styles.pageTitle}>컴포넌트 확인</h1>
         <p className={styles.pageNote}>
-          개발 전용. 배포 전에 지운다. 폭을 360px까지 줄여서 깨지는지 본다
+          개발 전용. 배포 주소에서는 열리지 않는다. 폭을 360px까지 줄여서 깨지는지 본다
         </p>
       </header>
 

@@ -34,7 +34,7 @@ export default function StartPage() {
           손님은 로그인 없이 볼 수 있어요. 사장님이 보낸 링크로도 바로 열려요
         </p>
 
-        {/* 개발 서버에서만 보인다. 11/8 /dev 폴더를 지울 때 이 줄도 지운다 */}
+        {/* 개발 서버에서만 보인다. /dev 화면도 같은 조건으로 배포 주소에서는 막혀 있다(app/dev/layout.tsx) */}
         {process.env.NODE_ENV === "development" ? (
           <Link className={styles.devLink} href="/dev/shortcuts">
             개발용 바로가기
