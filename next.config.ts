@@ -14,8 +14,32 @@ import type { NextConfig } from "next";
 const NEXT_DEFAULT_BOTS =
   "[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight";
 
+/*
+ * 모든 응답에 붙이는 보안 헤더(2026-12-01). 전에는 하나도 없었다.
+ *
+ * - X-Content-Type-Options   브라우저가 파일 종류를 추측해서 스크립트로 실행하지 못하게 한다
+ * - Referrer-Policy          다른 사이트로 나갈 때(카카오맵 길찾기 등) 주소의 경로를 넘기지 않는다.
+ *                            공유 링크의 슬러그가 밖으로 새지 않는다
+ * - Permissions-Policy       이 앱이 쓰는 기기 기능은 위치 하나다. 카메라·마이크는 끈다
+ * - frame-ancestors / X-Frame-Options
+ *                            남의 사이트가 이 앱을 iframe에 넣어 버튼을 대신 누르게 하지 못하게 한다(클릭재킹).
+ *                            웹뷰는 iframe이 아니라서 영향이 없다. 미니앱 입점 때 iframe으로 띄워야 한다면 여기를 푼다
+ *
+ * HTTPS 강제(HSTS)는 Vercel이 붙여 준다.
+ */
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+];
+
 const nextConfig: NextConfig = {
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
+  headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
 };
 
 export default nextConfig;

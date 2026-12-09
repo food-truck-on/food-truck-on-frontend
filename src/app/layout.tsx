@@ -38,7 +38,9 @@ const jua = Jua({
 export const metadata: Metadata = {
   // 미리보기 이미지·링크를 상대 주소로 써도 절대 주소로 바꿔 준다(lib/site.ts)
   metadataBase: siteUrl,
-  title: siteName,
+  // 화면마다 제목이 다르다(2026-12-01). 각 page.tsx가 "위치 정하기"만 적으면 "위치 정하기 · 오늘 어디서 팔아요"가 된다.
+  // 전에는 사장님 화면·로그인이 전부 같은 제목이라 스크린리더와 방문 기록에서 화면을 구분할 수 없었다
+  title: { default: siteName, template: `%s · ${siteName}` },
   description: "오늘 푸드트럭이 어디서 여는지 알려드려요",
 };
 

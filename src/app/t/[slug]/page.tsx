@@ -35,13 +35,14 @@ export async function generateMetadata({
   const { mock } = await searchParams;
 
   const truck = await getSharedTruck(slug, parseScenario(mock));
-  if (!truck) return { title: `트럭을 찾을 수 없어요 · ${siteName}` };
+  if (!truck) return { title: "트럭을 찾을 수 없어요" };
 
   const title = shareTitle(truck);
   const description = shareDescription(truck);
 
   return {
-    title,
+    // "타코야끼 달인 · 영업 중" 그대로 쓴다. 루트의 title.template(" · 오늘 어디서 팔아요")을 붙이지 않는다
+    title: { absolute: title },
     description,
     openGraph: {
       title,
