@@ -61,7 +61,7 @@ export function isUnreachableError(error: unknown): boolean {
 }
 
 /** 6-2 응답. `CustomerFoodTruckDetailDto` (https://food-truck-on-backend.onrender.com/api/docs) */
-type TruckDetailResponse = {
+export type TruckDetailResponse = {
   id: number;
   name: string;
   status: SessionStatus;
@@ -96,7 +96,7 @@ function isTruckDetail(value: unknown): value is TruckDetailResponse {
  * `open_time` · `close_time`은 사장님이 정한 예정 시각이 아니라 **오픈·마감을 누른 시각**이다.
  * 영업 중에는 `close_time`이 null이라 영업시간 줄과 "마감까지 N분"은 그려지지 않는다(화면이 둘 다 있을 때만 그린다).
  */
-function toSharedTruck(data: TruckDetailResponse): SharedTruck {
+export function toSharedTruck(data: TruckDetailResponse): SharedTruck {
   const neverOpenedToday = data.status === "closed" && data.open_time === null;
 
   return {

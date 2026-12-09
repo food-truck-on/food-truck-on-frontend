@@ -48,6 +48,7 @@ npm install
 npm run dev     # http://localhost:3000
 npm run build   # 프로덕션 빌드
 npm run lint    # 린트
+npm test        # 테스트 (Vitest)
 ```
 
 개발 중에는 `http://localhost:3000/dev/components`에서 공통 컴포넌트를, `/dev/shortcuts`에서 화면·목데이터 상황 바로가기를 볼 수 있습니다.

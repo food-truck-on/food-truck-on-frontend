@@ -23,11 +23,16 @@ export function distanceMeters(a: LatLng, b: LatLng): number {
 /**
  * 거리 문구. 1km 아래는 10m 단위, 그 위는 소수 한 자리 km.
  *
+ * 995~999m는 10m 단위로 올리면 1000m가 된다. "1000m"가 아니라 "1km"로 쓴다
+ * (2026-12-01, 테스트를 붙이다 발견 — 전에는 "1000m"로 나왔다).
+ *
  * @example
  * formatDistance(118)  // "120m"
+ * formatDistance(997)  // "1km"
  * formatDistance(1530) // "1.5km"
  */
 export function formatDistance(meters: number): string {
-  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)}m`;
+  const rounded = Math.max(10, Math.round(meters / 10) * 10);
+  if (rounded < 1000) return `${rounded}m`;
   return `${(meters / 1000).toFixed(1).replace(/\.0$/, "")}km`;
 }
