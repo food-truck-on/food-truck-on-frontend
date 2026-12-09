@@ -193,38 +193,10 @@
   color: var(--text-secondary);
 }
 
-/* ---------------------------------------------------------------
- * 링크가 잘못됐을 때 · 불러오지 못했을 때
- * --------------------------------------------------------------- */
-
-.message {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-
-  padding: var(--space-7) var(--space-4);
-
-  text-align: center;
-  word-break: keep-all;
-}
-
-.messageTitle {
-  font: var(--font-subtitle);
-  color: var(--text-default);
-}
-
-.messageDesc {
-  margin-bottom: var(--space-3);
-
-  font: var(--font-body);
-  color: var(--text-secondary);
-}
+/* 링크가 잘못됐을 때 · 불러오지 못했을 때의 안내는 components/StateMessage(fill)가 그린다 */
 
 /* ---------------------------------------------------------------
- * 스켈레톤 — 새 색을 만들지 않고 --border-default로 회색 막대를 그린다
+ * 스켈레톤 — 크기만 정한다. 바탕과 깜빡임은 components/Skeleton의 bone이 맡는다
  * --------------------------------------------------------------- */
 
 .skeletonBadge,
@@ -232,10 +204,6 @@
 .skeletonLine,
 .skeletonBlock {
   display: block;
-
-  background: var(--border-default);
-
-  animation: pulse 1.2s ease-in-out infinite;
 }
 
 .skeletonBadge {
@@ -260,19 +228,4 @@
 .skeletonBlock {
   min-height: calc(var(--space-4) * 2 + var(--font-subtitle-line));
   border-radius: var(--space-3);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeletonBadge,
-  .skeletonTitle,
-  .skeletonLine,
-  .skeletonBlock {
-    animation: none;
-  }
 }

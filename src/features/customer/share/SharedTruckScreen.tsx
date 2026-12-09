@@ -1,5 +1,6 @@
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
 import type { SharedTruck } from "@/lib/mock/types";
 import { formatHours, formatTime } from "@/lib/time";
 import { directionsUrl } from "../directions";
@@ -147,14 +148,14 @@ export function SharedTruckSkeleton() {
   return (
     <main className={styles.screen} aria-busy="true" aria-label="트럭 정보 불러오는 중">
       <div className={styles.header} aria-hidden="true">
-        <span className={styles.skeletonBadge} />
-        <span className={styles.skeletonTitle} />
-        <span className={styles.skeletonLine} />
+        <span className={`${styles.skeletonBadge} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonTitle} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
       </div>
-      <div className={styles.skeletonBlock} aria-hidden="true" />
+      <div className={`${styles.skeletonBlock} ${skeleton.bone}`} aria-hidden="true" />
       <div className={styles.menuList} aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={styles.skeletonBlock} />
+          <span key={i} className={`${styles.skeletonBlock} ${skeleton.bone}`} />
         ))}
       </div>
     </main>

@@ -2,6 +2,7 @@
 
 import { CustomOverlayMap, Map } from "react-kakao-maps-sdk";
 import { Icon } from "@/components/Icon/Icon";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
 import type { MapStatus } from "@/lib/map/kakao";
 import styles from "./LocationScreen.module.css";
 
@@ -24,7 +25,7 @@ type Props = {
  */
 export function LocationMap({ status, center, picked }: Props) {
   if (status === "loading") {
-    return <div className={styles.mapSkeleton} aria-hidden="true" />;
+    return <div className={`${styles.mapSkeleton} ${skeleton.bone}`} aria-hidden="true" />;
   }
 
   if (status === "error") {

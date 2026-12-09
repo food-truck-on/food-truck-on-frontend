@@ -5,6 +5,8 @@ import { BottomSheet } from "@/components/BottomSheet/BottomSheet";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
@@ -113,20 +115,26 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
         {detail === "loading" ? (
           <div className={styles.menuList} aria-busy="true" aria-label="메뉴 불러오는 중">
             {[0, 1].map((i) => (
-              <span key={i} className={styles.skeletonCard} aria-hidden="true" />
+              <span
+                key={i}
+                className={`${styles.skeletonCard} ${skeleton.bone}`}
+                aria-hidden="true"
+              />
             ))}
           </div>
         ) : null}
 
         {detail === "error" ? (
-          <div className={styles.message} role="alert">
-            <p className={styles.messageDesc}>
-              메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요
-            </p>
+          // 창 안의 좁은 자리라 제목 없이 한 문장으로 말한다
+          <StateMessage
+            variant="inline"
+            role="alert"
+            description="메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요"
+          >
             <Button variant="secondary" onClick={() => void detailQuery.refetch()}>
               다시 불러오기
             </Button>
-          </div>
+          </StateMessage>
         ) : null}
 
         {detail === "success" ? <MenuList detail={detailQuery.data ?? null} /> : null}

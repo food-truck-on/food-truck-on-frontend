@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
 import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
@@ -202,31 +205,22 @@ export function LocationScreen() {
         {view === "loading" ? <PlaceSkeleton /> : null}
 
         {view === "error" ? (
-          <div className={styles.message} role="alert">
-            <p className={styles.messageTitle}>자주 가는 장소를 불러오지 못했어요</p>
-            <p className={styles.messageDesc}>
-              인터넷 연결이 끊겼거나 서버에 문제가 있어요.
-              연결을 확인한 뒤 다시 불러와 주세요
-            </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void sessionQuery.refetch();
-                void placesQuery.refetch();
-              }}
-            >
-              다시 불러오기
-            </Button>
-          </div>
+          <LoadError
+            variant="section"
+            title="자주 가는 장소를 불러오지 못했어요"
+            onRetry={() => {
+              void sessionQuery.refetch();
+              void placesQuery.refetch();
+            }}
+          />
         ) : null}
 
         {view === "success" && places.length === 0 ? (
-          <div className={styles.message}>
-            <p className={styles.messageTitle}>저장한 장소가 아직 없어요</p>
-            <p className={styles.messageDesc}>
-              장사할 곳에 도착했다면 &ldquo;현재 위치 불러오기&rdquo;를 눌러 주세요
-            </p>
-          </div>
+          <StateMessage
+            variant="section"
+            title="저장한 장소가 아직 없어요"
+            description="장사할 곳에 도착했다면 “현재 위치 불러오기”를 눌러 주세요"
+          />
         ) : null}
 
         {places.length > 0 ? (
@@ -349,8 +343,8 @@ function PlaceSkeleton() {
     <ul className={styles.list} aria-busy="true" aria-label="자주 가는 장소 불러오는 중">
       {[0, 1, 2].map((i) => (
         <li key={i} className={styles.skeletonCard} aria-hidden="true">
-          <span className={styles.skeletonLineWide} />
-          <span className={styles.skeletonLine} />
+          <span className={`${styles.skeletonLineWide} ${skeleton.bone}`} />
+          <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
         </li>
       ))}
     </ul>

@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { DEFAULT_CENTER, useKakaoMap } from "@/lib/map/kakao";
 import { getNearbyTrucks, mockPositionOverride } from "@/lib/mock/nearbyTrucks";
@@ -236,7 +239,7 @@ export function NearbyScreen() {
           onSelect={setSelected}
         />
       ) : (
-        <div className={styles.mapSkeleton} aria-hidden="true" />
+        <div className={`${styles.mapSkeleton} ${skeleton.bone}`} aria-hidden="true" />
       )}
 
       <section className={styles.section} aria-labelledby="nearby-list-title">
@@ -249,32 +252,26 @@ export function NearbyScreen() {
         ) : null}
 
         {listView === "error" ? (
-          <div className={styles.message} role="alert">
-            <p className={styles.messageTitle}>주변 트럭을 불러오지 못했어요</p>
-            <p className={styles.messageDesc}>
-              인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시 불러와 주세요
-            </p>
-            <Button variant="secondary" onClick={() => void listQuery.refetch()}>
-              다시 불러오기
-            </Button>
-          </div>
+          <LoadError
+            variant="card"
+            title="주변 트럭을 불러오지 못했어요"
+            onRetry={() => void listQuery.refetch()}
+          />
         ) : null}
 
         {listView === "success" && trucks.length === 0 ? (
-          <div className={styles.message}>
-            <p className={styles.messageIcon} aria-hidden="true">
-              🚚
-            </p>
-            <p className={styles.messageTitle}>
-              {position ? "근처에 문을 연 트럭이 아직 없어요" : "오늘 문을 연 트럭이 아직 없어요"}
-            </p>
-            <p className={styles.messageDesc}>
-              트럭은 보통 오후에 문을 열어요. 조금 뒤에 화면을 아래로 당겨 새로 찾아 주세요
-            </p>
+          <StateMessage
+            variant="card"
+            icon="🚚"
+            title={
+              position ? "근처에 문을 연 트럭이 아직 없어요" : "오늘 문을 연 트럭이 아직 없어요"
+            }
+            description="트럭은 보통 오후에 문을 열어요. 조금 뒤에 화면을 아래로 당겨 새로 찾아 주세요"
+          >
             <Button variant="secondary" onClick={refresh}>
               다시 찾기
             </Button>
-          </div>
+          </StateMessage>
         ) : null}
 
         {trucks.length > 0 ? (
@@ -409,10 +406,10 @@ function ListSkeleton({ label }: { label: string }) {
     <ul className={styles.list} aria-busy="true" aria-label={label}>
       {[0, 1, 2].map((i) => (
         <li key={i} className={styles.skeletonRow} aria-hidden="true">
-          <span className={styles.skeletonIcon} />
+          <span className={`${styles.skeletonIcon} ${skeleton.bone}`} />
           <span className={styles.skeletonText}>
-            <span className={styles.skeletonLineWide} />
-            <span className={styles.skeletonLine} />
+            <span className={`${styles.skeletonLineWide} ${skeleton.bone}`} />
+            <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
           </span>
         </li>
       ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { CustomOverlayMap, Map } from "react-kakao-maps-sdk";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
 import type { LatLng } from "@/lib/geo";
 import type { MapStatus } from "@/lib/map/kakao";
 import type { NearbyTruck } from "@/lib/mock/types";
@@ -28,7 +29,7 @@ type Props = {
  */
 export function NearbyMap({ status, center, me, trucks, selectedId, onSelect }: Props) {
   if (status === "loading") {
-    return <div className={styles.skeleton} aria-hidden="true" />;
+    return <div className={`${styles.skeleton} ${skeleton.bone}`} aria-hidden="true" />;
   }
 
   if (status === "error") {

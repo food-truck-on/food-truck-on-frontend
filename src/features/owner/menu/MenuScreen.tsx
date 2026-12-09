@@ -6,6 +6,9 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import {
   addMenu,
@@ -220,33 +223,26 @@ export function MenuScreen() {
       {view === "loading" ? <MenuSkeleton /> : null}
 
       {view === "error" ? (
-        <section className={styles.message} role="alert">
-          <h2 className={styles.messageTitle}>메뉴를 불러오지 못했어요</h2>
-          <p className={styles.messageDesc}>
-            인터넷 연결이 끊겼거나 서버에 문제가 있어요.
-            연결을 확인한 뒤 다시 불러와 주세요
-          </p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void menusQuery.refetch();
-              void sessionQuery.refetch();
-            }}
-          >
-            다시 불러오기
-          </Button>
-        </section>
+        <LoadError
+          titleAs="h2"
+          title="메뉴를 불러오지 못했어요"
+          onRetry={() => {
+            void menusQuery.refetch();
+            void sessionQuery.refetch();
+          }}
+        />
       ) : null}
 
       {view === "success" && menus.length === 0 ? (
-        <section className={styles.message}>
-          <h2 className={styles.messageTitle}>오늘 팔 메뉴가 아직 없어요</h2>
-          <p className={styles.messageDesc}>
-            {session
+        <StateMessage
+          titleAs="h2"
+          title="오늘 팔 메뉴가 아직 없어요"
+          description={
+            session
               ? "위의 “어제 메뉴 불러오기”를 누르거나 “메뉴 추가하기”로 직접 넣어 주세요"
-              : "아래 “메뉴 추가하기”를 누르면 손님 페이지에 메뉴와 가격이 보여요"}
-          </p>
-        </section>
+              : "아래 “메뉴 추가하기”를 누르면 손님 페이지에 메뉴와 가격이 보여요"
+          }
+        />
       ) : null}
 
       {view === "success" && menus.length > 0 ? (
@@ -304,8 +300,8 @@ function MenuSkeleton() {
     <ul className={styles.list} aria-busy="true" aria-label="메뉴 불러오는 중">
       {[0, 1, 2].map((i) => (
         <li key={i} className={styles.skeletonCard} aria-hidden="true">
-          <span className={styles.skeletonLineWide} />
-          <span className={styles.skeletonLine} />
+          <span className={`${styles.skeletonLineWide} ${skeleton.bone}`} />
+          <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
         </li>
       ))}
     </ul>

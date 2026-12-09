@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
 import { TextInput } from "@/components/TextInput/TextInput";
 import { useToast } from "@/components/Toast/Toast";
 import {
@@ -107,16 +109,11 @@ export function SetupScreen() {
   if (view === "error") {
     return (
       <main className={styles.screen}>
-        <section className={styles.message} role="alert">
-          <h1 className={styles.messageTitle}>가게 정보를 불러오지 못했어요</h1>
-          <p className={styles.messageDesc}>
-            인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시
-            불러와 주세요
-          </p>
-          <Button variant="secondary" onClick={() => void truckQuery.refetch()}>
-            다시 불러오기
-          </Button>
-        </section>
+        <LoadError
+          titleAs="h1"
+          title="가게 정보를 불러오지 못했어요"
+          onRetry={() => void truckQuery.refetch()}
+        />
       </main>
     );
   }
@@ -188,13 +185,13 @@ function SetupSkeleton() {
       aria-label="가게 정보 확인하는 중"
     >
       <div className={styles.header} aria-hidden="true">
-        <span className={styles.skeletonTitle} />
-        <span className={styles.skeletonLine} />
+        <span className={`${styles.skeletonTitle} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
       </div>
       <div className={styles.form} aria-hidden="true">
-        <span className={styles.skeletonInput} />
-        <span className={styles.skeletonLine} />
-        <span className={styles.skeletonInput} />
+        <span className={`${styles.skeletonInput} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonInput} ${skeleton.bone}`} />
       </div>
     </main>
   );
