@@ -26,6 +26,7 @@ const groups = [
       ["/owner", "사장님 홈"],
       ["/owner?truck=none", "가게 이름 등록 — 트럭 없는 사장님 (홈 → 등록 화면)"],
       ["/owner/setup?truck=taken", "가게 이름 등록 — 등록하면 '이미 등록됨'(409)"],
+      ["/owner?mock=unauthorized", "로그인이 풀림(401) — 세션을 지우고 로그인 화면으로"],
       ["/owner/location", "위치 정하기"],
       ["/owner/menu", "메뉴 정하기"],
     ],

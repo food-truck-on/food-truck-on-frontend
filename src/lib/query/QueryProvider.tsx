@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { isUnauthorizedError } from "@/lib/api/error";
 
 /**
  * React Query 캐시를 쓰는 구역을 감싼다(frontend.md "데이터 불러오기").
@@ -27,7 +28,11 @@ import type { ReactNode } from "react";
 function makeQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 0, retry: 1 },
+      queries: {
+        staleTime: 0,
+        // 로그인이 풀린 것(401)은 다시 해 봐도 같다. 바로 실패로 돌려 로그인 화면으로 보낸다
+        retry: (failureCount, error) => failureCount < 1 && !isUnauthorizedError(error),
+      },
     },
   });
 }

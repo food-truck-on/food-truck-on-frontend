@@ -18,3 +18,14 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * 로그인이 풀렸는가(401). 토큰이 만료됐거나 다른 기기 로그인으로 무효가 된 경우다.
+ * 명세의 공통 에러 응답이 401에 `UNAUTHORIZED`를 쓴다.
+ *
+ * 사장님 화면 어디서든 이 오류가 나오면 브라우저의 세션을 지우고 로그인 화면으로 보낸다
+ * (features/auth/SessionExpiryWatcher.tsx). 화면마다 따로 처리하지 않는다.
+ */
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "UNAUTHORIZED";
+}
