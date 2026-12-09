@@ -4,7 +4,7 @@ import { CustomOverlayMap, Map } from "react-kakao-maps-sdk";
 import skeleton from "@/components/Skeleton/skeleton.module.css";
 import type { LatLng } from "@/lib/geo";
 import type { MapStatus } from "@/lib/map/kakao";
-import type { NearbyTruck } from "@/lib/mock/types";
+import type { NearbyTruck } from "@/lib/api/types";
 import styles from "./NearbyMap.module.css";
 
 type Props = {

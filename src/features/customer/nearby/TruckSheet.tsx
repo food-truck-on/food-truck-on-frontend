@@ -9,8 +9,9 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
+import { mockParam } from "@/lib/mock/scenario";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
-import type { NearbyTruck, SharedTruck } from "@/lib/mock/types";
+import type { NearbyTruck, SharedTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { formatHours, formatTime } from "@/lib/time";
@@ -55,7 +56,7 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
     queryFn: () =>
       getMockSharedTruck(
         truck.share_slug,
-        parseScenario(new URLSearchParams(window.location.search).get("mock")),
+        parseScenario(mockParam("mock")),
       ),
   });
   const detail = screenState(detailQuery);

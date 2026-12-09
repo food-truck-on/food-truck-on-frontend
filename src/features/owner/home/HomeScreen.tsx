@@ -23,7 +23,7 @@ import {
   setSessionHours,
 } from "@/lib/mock/sessions";
 import { getMyFoodTruck } from "@/lib/mock/trucks";
-import type { TodaySession } from "@/lib/mock/types";
+import type { TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";

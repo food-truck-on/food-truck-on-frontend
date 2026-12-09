@@ -10,7 +10,7 @@ import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { DEFAULT_CENTER, useKakaoMap } from "@/lib/map/kakao";
 import { getNearbyTrucks, mockPositionOverride } from "@/lib/mock/nearbyTrucks";
-import type { NearbyTruck } from "@/lib/mock/types";
+import type { NearbyTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { formatHours } from "@/lib/time";

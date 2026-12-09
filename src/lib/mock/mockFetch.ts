@@ -1,3 +1,6 @@
+import { ApiError } from "@/lib/api/error";
+import { mockParam } from "./scenario";
+
 /**
  * 가짜 서버 호출. 실제 API가 오기 전까지 화면은 이 함수를 거쳐 데이터를 받는다.
  *
@@ -12,20 +15,6 @@
  */
 
 export type MockScenario = "normal" | "slow" | "error" | "empty" | "unreachable";
-
-/**
- * API가 실패했을 때 던지는 에러.
- * 명세서 "공통 에러 응답"의 { error: { code, message } } 모양을 따른다.
- */
-export class ApiError extends Error {
-  code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.code = code;
-  }
-}
 
 /**
  * ?mock= 값을 시나리오로 바꾼다. 모르는 값이면 normal.
@@ -43,11 +32,9 @@ export function parseScenario(value: unknown): MockScenario {
   return "normal";
 }
 
+/** 주소창의 ?mock= 값. 서버에서 실행될 때는 주소창이 없어 normal이다 — 서버 화면은 scenario를 직접 넘긴다 */
 function currentScenario(): MockScenario {
-  // 서버에서 실행될 때는 주소창이 없다. 서버 화면은 scenario를 직접 넘긴다
-  if (typeof window === "undefined") return "normal";
-
-  return parseScenario(new URLSearchParams(window.location.search).get("mock"));
+  return parseScenario(mockParam("mock"));
 }
 
 const sleep = (ms: number) =>

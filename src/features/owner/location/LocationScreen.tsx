@@ -12,7 +12,7 @@ import { useToast } from "@/components/Toast/Toast";
 import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
 import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
 import { getTodaySession, setSessionLocation } from "@/lib/mock/sessions";
-import type { SavedLocation, TodaySession } from "@/lib/mock/types";
+import type { SavedLocation, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { LocationMap } from "./LocationMap";

@@ -1,7 +1,7 @@
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
 import skeleton from "@/components/Skeleton/skeleton.module.css";
-import type { SharedTruck } from "@/lib/mock/types";
+import type { SharedTruck } from "@/lib/api/types";
 import { formatHours, formatTime } from "@/lib/time";
 import { directionsUrl } from "../directions";
 import { NotifyButton } from "../NotifyButton";

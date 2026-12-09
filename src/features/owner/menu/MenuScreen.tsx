@@ -15,10 +15,9 @@ import {
   getMenus,
   importYesterdayMenus,
   toggleSoldOut,
-  type NewMenu,
 } from "@/lib/mock/menus";
 import { getTodaySession } from "@/lib/mock/sessions";
-import type { Menu, TodaySession } from "@/lib/mock/types";
+import type { Menu, NewMenu, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { AddMenuForm } from "./AddMenuForm";

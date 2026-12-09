@@ -1,7 +1,8 @@
 import { distanceMeters, type LatLng } from "@/lib/geo";
 import { mockFetch } from "./mockFetch";
+import { mockParam } from "./scenario";
 import { mockSharedTruckEntries } from "./sharedTrucks";
-import type { NearbyTruck } from "./types";
+import type { NearbyTruck } from "@/lib/api/types";
 
 /**
  * 손님 주변 트럭(`/nearby`) 목데이터. 원본은 공유 링크 목데이터(sharedTrucks.ts)다.
@@ -31,10 +32,7 @@ const HONGDAE = { lat: 37.5571, lng: 126.9241 };
  * **연동할 때 지운다.** 실제 손님은 실제 위치로만 찾는다.
  */
 export function mockPositionOverride(): LatLng | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("at") === "hongdae"
-    ? HONGDAE
-    : null;
+  return mockParam("at") === "hongdae" ? HONGDAE : null;
 }
 
 /**
