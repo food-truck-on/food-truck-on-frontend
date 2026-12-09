@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jua } from "next/font/google";
 import { ToastProvider } from "@/components/Toast/Toast";
-import { QueryProvider } from "@/lib/query/QueryProvider";
 import { siteName, siteUrl } from "@/lib/site";
 /*
  * 프리텐다드 "다이나믹 서브셋" 스타일시트. next/font의 구글 폰트 목록에 없어서 패키지(pretendard)에서 가져온다.
@@ -65,11 +64,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className={jua.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <div className="app-shell">
-          {/* 화면이 불러온 데이터를 화면끼리 나눠 쓰게 앱 전체를 감싼다(frontend.md "데이터 불러오기") */}
-          <QueryProvider>
-            {/* 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다 */}
-            <ToastProvider>{children}</ToastProvider>
-          </QueryProvider>
+          {/*
+           * 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다.
+           * React Query 캐시는 여기서 감싸지 않는다 — 데이터를 불러오는 구역(owner · nearby)의 레이아웃이 감싼다.
+           * 공유 페이지(/t/:slug)가 쓰지 않는 코드를 내려받지 않게 하려는 것이다(lib/query/QueryProvider.tsx)
+           */}
+          <ToastProvider>{children}</ToastProvider>
         </div>
       </body>
     </html>

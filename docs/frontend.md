@@ -61,7 +61,12 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 - **쿼리 함수는 지금의 목데이터 함수(`src/lib/mock/`)를 그대로 쓴다.** 연동하는 날 그 함수 안쪽만 바뀐다.
   위의 "API 호출 코드는 아직 쓰지 마라"와 충돌하지 않는다
 - 읽기는 `useQuery`, 저장·변경(오픈·마감·품절 토글·메뉴 추가 등)은 `useMutation`. 저장이 끝나면 그 데이터를 쓰는 쿼리를 새로 고친다
-- `QueryClientProvider`는 루트 레이아웃(`src/app/layout.tsx`)에서 한 번 감싼다
+- `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx`와 `app/nearby/layout.tsx` (2026-12-01).
+  전에는 루트 레이아웃에서 앱 전체를 감쌌는데, 그러면 React Query를 쓰지 않는 공유 페이지(`/t/:slug`)까지 그 코드를 내려받는다.
+  캐시는 브라우저에 하나뿐이라(`src/lib/query/QueryProvider.tsx`) 감싸는 곳이 둘이어도 같은 데이터를 본다.
+  React Query를 쓰는 새 구역을 만들면 그 구역의 레이아웃에서 `QueryProvider`로 감싼다
+- 화면 여러 곳이 같이 쓰는 쿼리는 키와 불러오는 함수를 한 쌍으로 묶어 둔다 — `src/lib/query/owner.ts`의 `todaySessionQuery` · `myFoodTruckQuery`.
+  화면은 `useQuery(todaySessionQuery)`로 쓴다
 - 쿼리 키는 `src/lib/query/keys.ts` 한 곳에 모은다. 같은 데이터를 화면마다 다른 키로 부르면 캐시가 나뉜다
 - **"반드시 함께 구현할 것"의 네 상태는 그대로다.** 불러오는 중 → 스켈레톤, 실패 → 원인과 다시 불러오기 버튼, 빈 목록 → 다음 행동 안내
   - 로딩·에러·성공은 `screenState(쿼리…)`(`src/lib/query/screenState.ts`)로 가른다. `isPending`·`isError`로 직접 가르면
