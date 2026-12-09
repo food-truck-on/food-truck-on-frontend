@@ -7,7 +7,7 @@ import { useToast } from "@/components/Toast/Toast";
 import { getSignedInAccount, saveSession } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
 import { socialLogin } from "@/lib/mock/auth";
-import type { SocialProvider } from "@/lib/mock/types";
+import type { SocialProvider } from "@/lib/api/types";
 import styles from "./auth.module.css";
 
 type Props = {

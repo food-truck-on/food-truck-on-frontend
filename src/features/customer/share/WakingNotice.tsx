@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/Button/Button";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import styles from "./SharedTruckScreen.module.css";
 
 /** 저절로 다시 불러오는 횟수. 한 번에 최대 10초(lib/api/customer.ts) + 쉬는 2초라 여덟 번이면 1분 반쯤 기다린다 */
@@ -50,15 +51,17 @@ export function WakingNotice() {
 
   return (
     <main className={styles.screen} aria-busy={!gaveUp}>
-      <section className={styles.message} role={gaveUp ? "alert" : "status"}>
-        <h1 className={styles.messageTitle}>
-          {gaveUp ? "트럭 정보를 불러오지 못했어요" : "트럭 정보를 불러오고 있어요"}
-        </h1>
-        <p className={styles.messageDesc}>
-          {gaveUp
+      <StateMessage
+        fill
+        titleAs="h1"
+        role={gaveUp ? "alert" : "status"}
+        title={gaveUp ? "트럭 정보를 불러오지 못했어요" : "트럭 정보를 불러오고 있어요"}
+        description={
+          gaveUp
             ? "서버가 계속 답하지 않아요. 인터넷 연결을 확인하고 잠시 뒤에 다시 불러와 주세요"
-            : "평소보다 오래 걸리고 있어요. 1분쯤 걸릴 수 있어요. 이 화면을 그대로 두면 준비되는 대로 저절로 열려요"}
-        </p>
+            : "평소보다 오래 걸리고 있어요. 1분쯤 걸릴 수 있어요. 이 화면을 그대로 두면 준비되는 대로 저절로 열려요"
+        }
+      >
         <Button
           variant="secondary"
           loading={!gaveUp}
@@ -70,7 +73,7 @@ export function WakingNotice() {
         >
           다시 불러오기
         </Button>
-      </section>
+      </StateMessage>
     </main>
   );
 }

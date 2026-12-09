@@ -1,4 +1,4 @@
-import type { SocialProvider } from "@/lib/mock/types";
+import type { SocialProvider } from "@/lib/api/types";
 
 /**
  * 소셜 로그인 인증 페이지 주소.

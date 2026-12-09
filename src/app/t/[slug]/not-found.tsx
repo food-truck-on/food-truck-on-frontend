@@ -1,3 +1,4 @@
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import styles from "@/features/customer/share/SharedTruckScreen.module.css";
 
 /**
@@ -7,12 +8,12 @@ import styles from "@/features/customer/share/SharedTruckScreen.module.css";
 export default function SharedTruckNotFound() {
   return (
     <main className={styles.screen}>
-      <section className={styles.message}>
-        <h1 className={styles.messageTitle}>이 링크로는 트럭을 찾을 수 없어요</h1>
-        <p className={styles.messageDesc}>
-          주소가 잘못 복사됐거나 일부가 잘렸을 수 있어요. 사장님께 링크를 다시 받아 열어 주세요
-        </p>
-      </section>
+      <StateMessage
+        fill
+        titleAs="h1"
+        title="이 링크로는 트럭을 찾을 수 없어요"
+        description="주소가 잘못 복사됐거나 일부가 잘렸을 수 있어요. 사장님께 링크를 다시 받아 열어 주세요"
+      />
     </main>
   );
 }

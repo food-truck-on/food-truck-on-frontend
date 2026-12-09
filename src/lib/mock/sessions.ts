@@ -1,4 +1,6 @@
+import { todayKst } from "@/lib/time";
 import { mockFetch } from "./mockFetch";
+import { mockParam } from "./scenario";
 import type {
   CloseResult,
   OpenResult,
@@ -7,12 +9,7 @@ import type {
   SessionLocationRequest,
   SessionLocationResult,
   TodaySession,
-} from "./types";
-
-/** 오늘 날짜(KST)를 "2026-09-20" 모양으로. 서버가 date에 넣는 값과 같은 모양이다 */
-function todayKst(): string {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-}
+} from "@/lib/api/types";
 
 /**
  * 다 채운 세션 견본. 주소 끝 ?session=preparing|open|closed 로 각 화면을 바로 볼 때 쓴다.
@@ -54,9 +51,7 @@ let todaySession: TodaySession | null = {
 
 /** 주소 끝의 ?session=none|preparing|open|closed 을 읽는다. 없으면 원본 그대로 */
 function scenarioSession(): TodaySession | null {
-  if (typeof window === "undefined") return todaySession;
-
-  const value = new URLSearchParams(window.location.search).get("session");
+  const value = mockParam("session");
   if (value === "none") return null;
   if (value === "preparing" || value === "open" || value === "closed") {
     return { ...readySession, status: value };

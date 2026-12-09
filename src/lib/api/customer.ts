@@ -1,7 +1,8 @@
 import { cache } from "react";
-import { ApiError, type MockScenario } from "@/lib/mock/mockFetch";
+import type { MockScenario } from "@/lib/mock/mockFetch";
 import { getMockSharedTruck, isMockSharedSlug } from "@/lib/mock/sharedTrucks";
-import type { SessionStatus, SharedTruck } from "@/lib/mock/types";
+import { ApiError } from "./error";
+import type { SessionStatus, SharedTruck } from "./types";
 
 /**
  * 손님 화면이 부르는 실제 API. **서버에서만 부른다.**

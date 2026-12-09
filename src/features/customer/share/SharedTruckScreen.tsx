@@ -1,11 +1,12 @@
+import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
-import { MenuCard } from "@/components/MenuCard/MenuCard";
-import type { SharedTruck } from "@/lib/mock/types";
-import { formatHours, formatTime } from "@/lib/time";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import type { SharedTruck } from "@/lib/api/types";
 import { directionsUrl } from "../directions";
 import { NotifyButton } from "../NotifyButton";
 import { StatusBadge } from "../StatusBadge";
-import { RemainingTime } from "./RemainingTime";
+import { TruckHours } from "../TruckHours";
+import { TruckMenuList } from "../TruckMenuList";
 import styles from "./SharedTruckScreen.module.css";
 
 /**
@@ -28,9 +29,6 @@ export function SharedTruckScreen({ truck }: { truck: SharedTruck }) {
     return <RestNotice truck={truck} />;
   }
 
-  const isOpen = truck.status === "open";
-  const hours = formatHours(truck.open_time, truck.close_time);
-
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -40,19 +38,13 @@ export function SharedTruckScreen({ truck }: { truck: SharedTruck }) {
 
         <h1 className={styles.name}>{truck.name}</h1>
 
-        {hours ? <p className={styles.hours}>영업시간 {hours}</p> : null}
-
-        {isOpen && truck.close_time ? (
-          <RemainingTime openTime={truck.open_time} closeTime={truck.close_time} />
-        ) : null}
-
-        {!isOpen ? (
-          <p className={styles.notice}>
-            {truck.open_time
-              ? `아직 문을 열기 전이에요. ${formatTime(truck.open_time)}에 열 예정이에요`
-              : "아직 문을 열기 전이에요. 사장님이 오픈하면 이 화면에 바로 보여요"}
-          </p>
-        ) : null}
+        {/* 영업시간 · 남은 시간 · 준비 중 안내. 주변 트럭 시트와 같은 줄이다 */}
+        <TruckHours
+          status={truck.status}
+          openTime={truck.open_time}
+          closeTime={truck.close_time}
+          preparingNote="아직 문을 열기 전이에요. 사장님이 오픈하면 이 화면에 바로 보여요"
+        />
       </header>
 
       {truck.location_label ? <LocationCard truck={truck} /> : null}
@@ -62,20 +54,10 @@ export function SharedTruckScreen({ truck }: { truck: SharedTruck }) {
           오늘의 메뉴
         </h2>
 
-        {truck.menus.length === 0 ? (
-          <p className={styles.menusEmpty}>
-            사장님이 아직 오늘 메뉴를 올리지 않았어요. 잠시 뒤에 이 링크를 다시 열어 주세요
-          </p>
-        ) : (
-          <ul className={styles.menuList}>
-            {truck.menus.map((menu) => (
-              <li key={menu.id}>
-                {/* 품절 메뉴를 숨기지 않는다. 회색 처리 + "품절" 배지로 남긴다 */}
-                <MenuCard name={menu.name} price={menu.price} soldOut={menu.is_sold_out} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <TruckMenuList
+          menus={truck.menus}
+          emptyText="사장님이 아직 오늘 메뉴를 올리지 않았어요. 잠시 뒤에 이 링크를 다시 열어 주세요"
+        />
       </section>
 
       <NotifyButton />
@@ -98,9 +80,10 @@ function LocationCard({ truck }: { truck: SharedTruck }) {
         {truck.location_label}
       </p>
       {href ? (
-        <a className={styles.directions} href={href} target="_blank" rel="noopener noreferrer">
+        // 앱 밖(카카오맵)으로 나가는 링크다. 버튼 모양은 Button이 그린다
+        <Button block external href={href}>
           카카오맵으로 길찾기
-        </a>
+        </Button>
       ) : null}
     </section>
   );
@@ -147,14 +130,14 @@ export function SharedTruckSkeleton() {
   return (
     <main className={styles.screen} aria-busy="true" aria-label="트럭 정보 불러오는 중">
       <div className={styles.header} aria-hidden="true">
-        <span className={styles.skeletonBadge} />
-        <span className={styles.skeletonTitle} />
-        <span className={styles.skeletonLine} />
+        <span className={`${styles.skeletonBadge} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonTitle} ${skeleton.bone}`} />
+        <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
       </div>
-      <div className={styles.skeletonBlock} aria-hidden="true" />
+      <div className={`${styles.skeletonBlock} ${skeleton.bone}`} aria-hidden="true" />
       <div className={styles.menuList} aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={styles.skeletonBlock} />
+          <span key={i} className={`${styles.skeletonBlock} ${skeleton.bone}`} />
         ))}
       </div>
     </main>

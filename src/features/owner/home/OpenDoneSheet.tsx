@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { BottomSheet } from "@/components/BottomSheet/BottomSheet";
 import { Button } from "@/components/Button/Button";
-import { shareToKakao } from "@/lib/kakao/share";
+import { useShareLink } from "./useShareLink";
 import styles from "./OpenDoneSheet.module.css";
 
 /** "복사했어요" 표시를 보여 주는 시간. 지나면 다시 복사 버튼으로 돌아온다 */
@@ -32,9 +32,10 @@ export function OpenDoneSheet({ open, link, onClose }: Props) {
   const descId = useId();
 
   const [copied, setCopied] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // 복사 · 카카오톡은 영업 중 홈의 공유 카드와 같은 코드다. 실패 문구만 토스트가 아니라 시트 안에 보인다
+  const share = useShareLink(link, setError);
 
   // 시트가 사라지면 "복사했어요" 타이머도 같이 치운다
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -48,27 +49,15 @@ export function OpenDoneSheet({ open, link, onClose }: Props) {
 
   async function handleCopy() {
     setError(undefined);
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), COPIED_MS);
-    } catch {
-      // 웹뷰나 http 환경에서는 클립보드가 막혀 있을 수 있다
-      setError("링크를 복사하지 못했어요. 위 주소를 길게 눌러 복사해 주세요");
-    }
+    if (!(await share.copy())) return;
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   async function handleKakao() {
     setError(undefined);
-    setSharing(true);
-    try {
-      await shareToKakao(link);
-    } catch {
-      setError("카카오톡을 열지 못했어요. 링크를 복사해서 카카오톡에 붙여 넣어 주세요");
-    } finally {
-      setSharing(false);
-    }
+    await share.shareKakao();
   }
 
   return (
@@ -95,7 +84,7 @@ export function OpenDoneSheet({ open, link, onClose }: Props) {
        * 강조색 두 개가 같은 무게로 겨뤘다. 복사를 보조 버튼으로 내려 하나만 눈에 띄게 했다.
        */}
       <div className={styles.actions}>
-        <Button block variant="kakao" loading={sharing} onClick={() => void handleKakao()}>
+        <Button block variant="kakao" loading={share.sharing} onClick={() => void handleKakao()}>
           카카오톡으로 공유하기
         </Button>
 

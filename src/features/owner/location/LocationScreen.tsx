@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
 import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
-import { getTodaySession, setSessionLocation } from "@/lib/mock/sessions";
-import type { SavedLocation, TodaySession } from "@/lib/mock/types";
+import { setSessionLocation } from "@/lib/mock/sessions";
+import type { SavedLocation, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
+import { patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { LocationMap } from "./LocationMap";
 import styles from "./LocationScreen.module.css";
@@ -47,7 +51,7 @@ export function LocationScreen() {
   const toast = useToast();
   const mapStatus = useKakaoMap();
   const queryClient = useQueryClient();
-  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const sessionQuery = useQuery(todaySessionQuery);
   const placesQuery = useQuery({
     queryKey: queryKeys.savedLocations,
     // 고정한 장소를 위로. select가 아니라 여기서 정렬한다 — 별을 끈 장소가 머무는 자리(applyFavorite)를 캐시에 그대로 둬야 한다
@@ -81,9 +85,7 @@ export function LocationScreen() {
       }),
     onSuccess: (result) => {
       // 홈의 "위치" 줄이 같은 캐시를 본다. 홈에 가자마자 새 위치가 보인다
-      queryClient.setQueryData<TodaySession | null>(queryKeys.todaySession, (prev) =>
-        prev ? { ...prev, location_label: result.location_label } : prev,
-      );
+      patchTodaySession(queryClient, { location_label: result.location_label });
       // "이 위치로 정하기"를 눌렀으니 토스트도 같은 말을 쓴다. 토스트는 앱 전체에 걸려 있어 홈에서도 보인다
       toast("위치를 정했어요");
       router.push("/owner");
@@ -202,31 +204,22 @@ export function LocationScreen() {
         {view === "loading" ? <PlaceSkeleton /> : null}
 
         {view === "error" ? (
-          <div className={styles.message} role="alert">
-            <p className={styles.messageTitle}>자주 가는 장소를 불러오지 못했어요</p>
-            <p className={styles.messageDesc}>
-              인터넷 연결이 끊겼거나 서버에 문제가 있어요.
-              연결을 확인한 뒤 다시 불러와 주세요
-            </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void sessionQuery.refetch();
-                void placesQuery.refetch();
-              }}
-            >
-              다시 불러오기
-            </Button>
-          </div>
+          <LoadError
+            variant="section"
+            title="자주 가는 장소를 불러오지 못했어요"
+            onRetry={() => {
+              void sessionQuery.refetch();
+              void placesQuery.refetch();
+            }}
+          />
         ) : null}
 
         {view === "success" && places.length === 0 ? (
-          <div className={styles.message}>
-            <p className={styles.messageTitle}>저장한 장소가 아직 없어요</p>
-            <p className={styles.messageDesc}>
-              장사할 곳에 도착했다면 &ldquo;현재 위치 불러오기&rdquo;를 눌러 주세요
-            </p>
-          </div>
+          <StateMessage
+            variant="section"
+            title="저장한 장소가 아직 없어요"
+            description="장사할 곳에 도착했다면 “현재 위치 불러오기”를 눌러 주세요"
+          />
         ) : null}
 
         {places.length > 0 ? (
@@ -349,8 +342,8 @@ function PlaceSkeleton() {
     <ul className={styles.list} aria-busy="true" aria-label="자주 가는 장소 불러오는 중">
       {[0, 1, 2].map((i) => (
         <li key={i} className={styles.skeletonCard} aria-hidden="true">
-          <span className={styles.skeletonLineWide} />
-          <span className={styles.skeletonLine} />
+          <span className={`${styles.skeletonLineWide} ${skeleton.bone}`} />
+          <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
         </li>
       ))}
     </ul>

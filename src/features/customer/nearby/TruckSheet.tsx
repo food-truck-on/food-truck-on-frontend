@@ -4,18 +4,20 @@ import { useQuery } from "@tanstack/react-query";
 import { BottomSheet } from "@/components/BottomSheet/BottomSheet";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
-import { MenuCard } from "@/components/MenuCard/MenuCard";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
+import { mockParam } from "@/lib/mock/scenario";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
-import type { NearbyTruck, SharedTruck } from "@/lib/mock/types";
+import type { NearbyTruck, SharedTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
-import { formatHours, formatTime } from "@/lib/time";
 import { directionsUrl } from "../directions";
 import { NotifyButton } from "../NotifyButton";
-import { RemainingTime } from "../share/RemainingTime";
 import { StatusBadge } from "../StatusBadge";
+import { TruckHours } from "../TruckHours";
+import { TruckMenuList } from "../TruckMenuList";
 import styles from "./TruckSheet.module.css";
 
 type Props = {
@@ -53,20 +55,20 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
     queryFn: () =>
       getMockSharedTruck(
         truck.share_slug,
-        parseScenario(new URLSearchParams(window.location.search).get("mock")),
+        parseScenario(mockParam("mock")),
       ),
   });
   const detail = screenState(detailQuery);
 
-  const isOpen = truck.status === "open";
-  const hours = formatHours(truck.open_time, truck.close_time);
+  // 목록에는 영업 중 · 준비 중인 트럭만 있다(NearbyScreen의 isVisitable)
+  const status = truck.status === "open" ? "open" : "preparing";
   const href = directionsUrl(truck);
 
   return (
     <div className={styles.body}>
       <div className={styles.head}>
         <p className={styles.chips}>
-          <StatusBadge status={truck.status === "open" ? "open" : "preparing"} />
+          <StatusBadge status={status} />
           {truck.distance_m !== null ? (
             <span className={styles.distance}>{formatDistance(truck.distance_m)}</span>
           ) : null}
@@ -78,17 +80,13 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
         <h2 id="truck-sheet-title" className={styles.name}>
           {truck.name}
         </h2>
-        {hours ? <p className={styles.hours}>영업시간 {hours}</p> : null}
-        {isOpen && truck.close_time ? (
-          <RemainingTime openTime={truck.open_time} closeTime={truck.close_time} />
-        ) : null}
-        {!isOpen ? (
-          <p className={styles.notice}>
-            {truck.open_time
-              ? `아직 문을 열기 전이에요. ${formatTime(truck.open_time)}에 열 예정이에요`
-              : "아직 문을 열기 전이에요"}
-          </p>
-        ) : null}
+        {/* 영업시간 · 남은 시간 · 준비 중 안내. 공유 페이지와 같은 줄이다 */}
+        <TruckHours
+          status={status}
+          openTime={truck.open_time}
+          closeTime={truck.close_time}
+          preparingNote="아직 문을 열기 전이에요"
+        />
       </div>
 
       <section className={styles.location} aria-label="오늘 위치">
@@ -99,9 +97,10 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
           {truck.location_label}
         </p>
         {href ? (
-          <a className={styles.directions} href={href} target="_blank" rel="noopener noreferrer">
+          // 앱 밖(카카오맵)으로 나가는 링크다. 시트에서 주황은 이것 하나다 — 알림 버튼은 secondary + 비활성
+          <Button external href={href}>
             길찾기
-          </a>
+          </Button>
         ) : null}
       </section>
 
@@ -113,20 +112,26 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
         {detail === "loading" ? (
           <div className={styles.menuList} aria-busy="true" aria-label="메뉴 불러오는 중">
             {[0, 1].map((i) => (
-              <span key={i} className={styles.skeletonCard} aria-hidden="true" />
+              <span
+                key={i}
+                className={`${styles.skeletonCard} ${skeleton.bone}`}
+                aria-hidden="true"
+              />
             ))}
           </div>
         ) : null}
 
         {detail === "error" ? (
-          <div className={styles.message} role="alert">
-            <p className={styles.messageDesc}>
-              메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요
-            </p>
+          // 창 안의 좁은 자리라 제목 없이 한 문장으로 말한다
+          <StateMessage
+            variant="inline"
+            role="alert"
+            description="메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요"
+          >
             <Button variant="secondary" onClick={() => void detailQuery.refetch()}>
               다시 불러오기
             </Button>
-          </div>
+          </StateMessage>
         ) : null}
 
         {detail === "success" ? <MenuList detail={detailQuery.data ?? null} /> : null}
@@ -147,22 +152,10 @@ function MenuList({ detail }: { detail: SharedTruck | null }) {
     );
   }
 
-  if (detail.menus.length === 0) {
-    return (
-      <p className={styles.empty}>
-        사장님이 아직 오늘 메뉴를 올리지 않았어요. 잠시 뒤에 다시 열어 주세요
-      </p>
-    );
-  }
-
   return (
-    <ul className={styles.menuList}>
-      {detail.menus.map((menu) => (
-        <li key={menu.id}>
-          {/* 품절 메뉴를 숨기지 않는다. 회색 처리 + "품절" 배지로 남긴다 */}
-          <MenuCard name={menu.name} price={menu.price} soldOut={menu.is_sold_out} />
-        </li>
-      ))}
-    </ul>
+    <TruckMenuList
+      menus={detail.menus}
+      emptyText="사장님이 아직 오늘 메뉴를 올리지 않았어요. 잠시 뒤에 다시 열어 주세요"
+    />
   );
 }

@@ -6,17 +6,19 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
+import skeleton from "@/components/Skeleton/skeleton.module.css";
+import { LoadError } from "@/components/StateMessage/LoadError";
+import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import {
   addMenu,
   getMenus,
   importYesterdayMenus,
   toggleSoldOut,
-  type NewMenu,
 } from "@/lib/mock/menus";
-import { getTodaySession } from "@/lib/mock/sessions";
-import type { Menu, TodaySession } from "@/lib/mock/types";
+import type { Menu, NewMenu, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
+import { todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { AddMenuForm } from "./AddMenuForm";
 import styles from "./MenuScreen.module.css";
@@ -52,7 +54,7 @@ export function MenuScreen() {
     // 사용 안 함(is_active: false) 처리된 메뉴는 오늘 목록에 보이지 않는다
     select: (menus) => menus.filter((m) => m.is_active),
   });
-  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const sessionQuery = useQuery(todaySessionQuery);
   /** 메뉴 추가 입력 카드가 열려 있는가 (피그마 10) */
   const [adding, setAdding] = useState(false);
 
@@ -66,7 +68,7 @@ export function MenuScreen() {
    * 홈의 "메뉴" 줄과 "지금 오픈하기"가 이 값을 보므로 새로 받아 둔다
    */
   function refreshSession() {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.todaySession });
+    void queryClient.invalidateQueries({ queryKey: todaySessionQuery.queryKey });
   }
 
   /** 캐시에 든 메뉴 하나의 품절 여부만 바꾼다 */
@@ -220,33 +222,26 @@ export function MenuScreen() {
       {view === "loading" ? <MenuSkeleton /> : null}
 
       {view === "error" ? (
-        <section className={styles.message} role="alert">
-          <h2 className={styles.messageTitle}>메뉴를 불러오지 못했어요</h2>
-          <p className={styles.messageDesc}>
-            인터넷 연결이 끊겼거나 서버에 문제가 있어요.
-            연결을 확인한 뒤 다시 불러와 주세요
-          </p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void menusQuery.refetch();
-              void sessionQuery.refetch();
-            }}
-          >
-            다시 불러오기
-          </Button>
-        </section>
+        <LoadError
+          titleAs="h2"
+          title="메뉴를 불러오지 못했어요"
+          onRetry={() => {
+            void menusQuery.refetch();
+            void sessionQuery.refetch();
+          }}
+        />
       ) : null}
 
       {view === "success" && menus.length === 0 ? (
-        <section className={styles.message}>
-          <h2 className={styles.messageTitle}>오늘 팔 메뉴가 아직 없어요</h2>
-          <p className={styles.messageDesc}>
-            {session
+        <StateMessage
+          titleAs="h2"
+          title="오늘 팔 메뉴가 아직 없어요"
+          description={
+            session
               ? "위의 “어제 메뉴 불러오기”를 누르거나 “메뉴 추가하기”로 직접 넣어 주세요"
-              : "아래 “메뉴 추가하기”를 누르면 손님 페이지에 메뉴와 가격이 보여요"}
-          </p>
-        </section>
+              : "아래 “메뉴 추가하기”를 누르면 손님 페이지에 메뉴와 가격이 보여요"
+          }
+        />
       ) : null}
 
       {view === "success" && menus.length > 0 ? (
@@ -304,8 +299,8 @@ function MenuSkeleton() {
     <ul className={styles.list} aria-busy="true" aria-label="메뉴 불러오는 중">
       {[0, 1, 2].map((i) => (
         <li key={i} className={styles.skeletonCard} aria-hidden="true">
-          <span className={styles.skeletonLineWide} />
-          <span className={styles.skeletonLine} />
+          <span className={`${styles.skeletonLineWide} ${skeleton.bone}`} />
+          <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
         </li>
       ))}
     </ul>

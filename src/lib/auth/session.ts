@@ -1,4 +1,4 @@
-import type { SocialLoginResult, SocialProvider } from "@/lib/mock/types";
+import type { SocialLoginResult, SocialProvider } from "@/lib/api/types";
 
 /**
  * 로그인 상태. 지금은 목 로그인 결과를 브라우저(localStorage)에 둔다.

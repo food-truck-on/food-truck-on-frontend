@@ -1,5 +1,6 @@
-import { ApiError, mockFetch } from "./mockFetch";
-import type { SocialLoginResult, SocialProvider } from "./types";
+import { ApiError } from "@/lib/api/error";
+import { mockFetch } from "./mockFetch";
+import type { SocialLoginResult, SocialProvider } from "@/lib/api/types";
 
 /**
  * 목 로그인의 닉네임. 실제로는 카카오·구글 프로필 이름이 온다(가게 이름이 아니다 — 화면이 뒤에 "님"을 붙인다).
