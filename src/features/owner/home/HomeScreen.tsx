@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -9,22 +8,25 @@ import { ConfirmDialog } from "@/components/ConfirmDialog/ConfirmDialog";
 import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { useToast } from "@/components/Toast/Toast";
+import type { TodaySession } from "@/lib/api/types";
 import {
   getSignedInAccount,
   subscribeSession,
   type SignedInAccount,
 } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
-import { shareToKakao } from "@/lib/kakao/share";
-import type { TodaySession } from "@/lib/api/types";
 import { closeSession, openSession, setSessionHours } from "@/lib/mock/sessions";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";
-import { formatHours as formatHoursText } from "@/lib/time";
+import { formatHours } from "@/lib/time";
+import { ClosedNotice } from "./ClosedNotice";
 import { HoursSheet } from "./HoursSheet";
 import { LogoutButton } from "./LogoutButton";
 import { OpenDoneSheet } from "./OpenDoneSheet";
+import { canOpen, openHint } from "./openReadiness";
+import { SettingRow } from "./SettingRow";
+import { ShareCard } from "./ShareCard";
 import styles from "./HomeScreen.module.css";
 
 /**
@@ -41,6 +43,10 @@ import styles from "./HomeScreen.module.css";
  *
  * 주소 끝에 ?session=none|preparing|open|closed 로 각 상태를,
  * ?mock=slow|error 로 로딩·에러를, ?truck=none 으로 트럭 없는 사장님을 볼 수 있다.
+ *
+ * 이 파일은 **화면의 흐름**(무엇을 불러오고, 무엇을 저장하고, 어느 상태를 그릴지)만 맡는다(2026-12-01에 나눔).
+ *   SettingRow     위치·영업시간·메뉴 한 줄        ShareCard    영업 중의 공유 카드
+ *   ClosedNotice   영업 종료 화면                  openReadiness 오픈할 수 있는가 · 무엇이 남았는가
  */
 export function HomeScreen() {
   const router = useRouter();
@@ -48,7 +54,7 @@ export function HomeScreen() {
   const queryClient = useQueryClient();
   /*
    * 둘은 서로를 기다릴 이유가 없어서 동시에 출발한다.
-   * 오늘 세션은 위치 정하기·메뉴 정하기와 같은 캐시를 본다(lib/query/keys.ts).
+   * 오늘 세션은 위치 정하기·메뉴 정하기와 같은 캐시를 본다(lib/query/owner.ts).
    * 다른 탭을 다녀오면 전에 받은 값을 바로 보이고 뒤에서 새로 받는다
    */
   const truckQuery = useQuery(myFoodTruckQuery);
@@ -59,8 +65,6 @@ export function HomeScreen() {
   const [hoursOpen, setHoursOpen] = useState(false);
   /** 오픈 직후 뜨는 시트(피그마 13·14). 링크를 바로 보내게 한다 */
   const [openDone, setOpenDone] = useState(false);
-  /** 카카오톡 공유 창을 여는 중. SDK를 처음 불러올 때 1~2초 걸린다 */
-  const [sharing, setSharing] = useState(false);
 
   /**
    * 트럭이 없는 사장님(null). 등록 화면으로 보낸다.
@@ -72,16 +76,14 @@ export function HomeScreen() {
     if (noTruck) router.replace("/owner/setup");
   }, [noTruck, router]);
 
-  /** 저장한 결과를 오늘 세션 캐시에 바로 넣는다. 다시 불러오지 않는다(lib/query/owner.ts) */
-  function patchSession(next: Partial<TodaySession>) {
-    patchTodaySession(queryClient, next);
-  }
-
   const hoursMutation = useMutation({
     mutationFn: (vars: { sessionId: number; openTime: string; closeTime: string }) =>
       setSessionHours(vars.sessionId, { open_time: vars.openTime, close_time: vars.closeTime }),
     onSuccess: (result) => {
-      patchSession({ open_time: result.open_time, close_time: result.close_time });
+      patchTodaySession(queryClient, {
+        open_time: result.open_time,
+        close_time: result.close_time,
+      });
       setHoursOpen(false);
       // "영업시간 저장하기"를 눌렀으니 토스트도 같은 말을 쓴다
       toast("영업시간을 저장했어요");
@@ -92,7 +94,7 @@ export function HomeScreen() {
   const openMutation = useMutation({
     mutationFn: (sessionId: number) => openSession(sessionId),
     onSuccess: (result) => {
-      patchSession({ status: result.status });
+      patchTodaySession(queryClient, { status: result.status });
       // 토스트 대신 오픈 완료 시트를 띄운다. 시트 제목이 "오픈했어요"로 같은 말을 한다
       setOpenDone(true);
     },
@@ -104,7 +106,7 @@ export function HomeScreen() {
   const closeMutation = useMutation({
     mutationFn: (sessionId: number) => closeSession(sessionId),
     onSuccess: (result) => {
-      patchSession({ status: result.status });
+      patchTodaySession(queryClient, { status: result.status });
       setCloseAsking(false);
       toast("오늘 영업을 마감했어요");
     },
@@ -134,36 +136,6 @@ export function HomeScreen() {
   function handleClose(session: TodaySession) {
     if (pending) return;
     closeMutation.mutate(session.id);
-  }
-
-  async function handleCopyLink(shareUrl: string) {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast("링크를 복사했어요");
-    } catch {
-      // 웹뷰나 http 환경에서는 클립보드가 막혀 있을 수 있다
-      toast("링크를 복사하지 못했어요. 주소를 길게 눌러 복사해 주세요", "notice");
-    }
-  }
-
-  /**
-   * 영업 중 홈에서도 카카오톡으로 보낼 수 있어야 한다(2026-11-11).
-   * 전에는 오픈 직후 시트에만 있어서, 시트를 닫으면 "링크 복사하기"밖에 남지 않았다.
-   * 카카오톡 창이 뜨는 게 곧 결과라 성공 토스트는 띄우지 않는다.
-   */
-  async function handleKakao(shareUrl: string) {
-    if (sharing) return;
-    setSharing(true);
-    try {
-      await shareToKakao(shareUrl);
-    } catch {
-      toast(
-        "카카오톡을 열지 못했어요. 링크를 복사해서 카카오톡에 붙여 넣어 주세요",
-        "notice",
-      );
-    } finally {
-      setSharing(false);
-    }
   }
 
   const truck = truckQuery.data;
@@ -252,7 +224,7 @@ export function HomeScreen() {
         />
         <SettingRow
           label="영업시간"
-          value={formatHours(session)}
+          value={formatHours(session?.open_time, session?.close_time)}
           // 오늘 세션이 없으면 저장할 곳이 없다. 누를 수 없는 줄로 둔다
           onClick={session ? () => setHoursOpen(true) : undefined}
           plain={isOpen}
@@ -266,37 +238,7 @@ export function HomeScreen() {
       </ul>
 
       {isOpen ? (
-        <section className={styles.share}>
-          <div className={styles.shareHead}>
-            <h2 className={styles.shareTitle}>손님에게 공유할 링크</h2>
-            {/*
-             * "손님 보기"는 탭이 아니다(2026-09-16 확정).
-             * 다른 트럭까지 보이는 /nearby가 아니라 내 트럭의 공유 페이지만 연다.
-             */}
-            <Link className={styles.previewLink} href={sharePathFrom(truck.share_url)}>
-              내 가게 페이지 미리보기
-            </Link>
-          </div>
-          {/* 백엔드 share_url이 아니라 지금 배포된 주소로 만든 링크를 보여 주고 복사한다(lib/site.ts) */}
-          <p className={styles.shareUrl}>{shareUrl}</p>
-          {/*
-           * 영업 중인 사장님이 여기서 제일 자주 할 일은 링크를 카톡방에 보내는 것이다.
-           * 그래서 카카오톡을 위에 두고, 복사는 보조로 둔다(오픈 완료 시트와 같은 순서).
-           */}
-          <div className={styles.shareActions}>
-            <Button
-              block
-              variant="kakao"
-              loading={sharing}
-              onClick={() => void handleKakao(shareUrl)}
-            >
-              카카오톡으로 공유하기
-            </Button>
-            <Button block variant="secondary" onClick={() => void handleCopyLink(shareUrl)}>
-              링크 복사하기
-            </Button>
-          </div>
-        </section>
+        <ShareCard link={shareUrl} previewPath={sharePathFrom(truck.share_url)} />
       ) : null}
 
       {/*
@@ -368,109 +310,6 @@ export function HomeScreen() {
   );
 }
 
-/** 위치·영업시간·메뉴 한 줄. 값이 있으면 채워진 모양, 없으면 회색 안내 */
-function SettingRow({
-  label,
-  value,
-  href,
-  onClick,
-  plain = false,
-}: {
-  label: string;
-  value?: string | null;
-  /** 다른 화면으로 가는 줄 */
-  href?: string;
-  /** 이 화면에서 창을 여는 줄. href와 같이 쓰지 않는다 */
-  onClick?: () => void;
-  /**
-   * 영업 중에는 채워진 줄을 주황으로 칠하지 않는다(피그마 `15`와 같다).
-   * 주황 면은 "하나씩 채워 가는 중"을 보여 주는 표시인데, 오픈한 뒤에는 그 뜻이 끝났다.
-   * 그대로 두면 초록 머리말 · 주황 줄 · 노랑 카카오 버튼이 한 화면에서 겨룬다.
-   */
-  plain?: boolean;
-}) {
-  const filled = Boolean(value);
-  const body = (
-    <>
-      <span className={styles.rowLabel}>{label}</span>
-      <span className={filled ? styles.rowValue : styles.rowEmpty}>
-        {/* 탭 이름이 "위치 정하기" · "메뉴 정하기"다. 같은 동작은 같은 단어로 — "설정"이 아니라 "정하기" */}
-        {filled ? value : "아직 정하지 않았어요"}
-      </span>
-    </>
-  );
-
-  return (
-    <li
-      className={
-        filled ? (plain ? styles.rowPlain : styles.rowFilled) : styles.row
-      }
-    >
-      {/*
-       * 갈 곳도 열 창도 없는 항목은 누를 수 있게 만들지 않는다.
-       * 눌러도 아무 일이 없는 버튼을 두면 데모에서 반드시 눌린다.
-       */}
-      {href ? (
-        <Link className={styles.rowLink} href={href}>
-          {body}
-          <span className={styles.rowChevron} aria-hidden="true">
-            ›
-          </span>
-        </Link>
-      ) : onClick ? (
-        <button type="button" className={styles.rowLink} onClick={onClick}>
-          {body}
-          <span className={styles.rowChevron} aria-hidden="true">
-            ›
-          </span>
-        </button>
-      ) : (
-        <div className={styles.rowStatic}>{body}</div>
-      )}
-    </li>
-  );
-}
-
-/**
- * 피그마 `18 홈 / 영업 종료`. 하루를 마무리하는 화면이라 이 한 장만 어둡게 그린다.
- *
- * **다크 모드가 아니다.** 시스템 설정과 무관하게 항상 어둡고, 다른 화면은 그대로 밝다.
- * 색은 `--bg-inverse` · `--text-on-inverse`(tokens.css)를 쓴다.
- */
-function ClosedNotice({ session }: { session: TodaySession }) {
-  return (
-    <section className={styles.closed}>
-      {/* 마감한 뒤에 가장 자주 하는 일이 앱을 닫는 것이다. 여기서도 로그아웃할 수 있다 */}
-      <div className={styles.closedTop}>
-        <LogoutButton inverse />
-      </div>
-      <p className={styles.closedIcon} aria-hidden="true">
-        🌙
-      </p>
-      <h1 className={styles.closedTitle}>오늘도 영업 수고하셨어요</h1>
-      <p className={styles.closedDesc}>
-        {session.location_label}에서 손님들을 만났어요
-      </p>
-
-      <dl className={styles.closedSummary}>
-        <div className={styles.closedItem}>
-          <dt className={styles.rowLabel}>오늘 판매 메뉴</dt>
-          <dd className={styles.rowValue}>{session.menu_count}개</dd>
-        </div>
-        <div className={styles.closedItem}>
-          <dt className={styles.rowLabel}>영업 위치</dt>
-          <dd className={styles.rowValue}>{session.location_label}</dd>
-        </div>
-      </dl>
-
-      {/* 마감 직후 "오늘 영업을 마감했어요" 토스트가 이 글자를 덮지 않게 하단 요소로 표시한다(globals.css) */}
-      <p className={styles.closedOutro} data-bottom-cta>
-        푹 쉬고 내일 또 힘내볼까요?
-      </p>
-    </section>
-  );
-}
-
 /** 로딩 스켈레톤. 불러온 뒤 줄 수가 같아서 화면이 튀지 않는다 */
 function HomeSkeleton() {
   return (
@@ -496,25 +335,6 @@ function accountLabel(account: SignedInAccount): string {
     : account.displayName;
 }
 
-/** 위치와 메뉴가 둘 다 있어야 오픈할 수 있다. 명세 5-2의 조건과 같다 */
-function canOpen(session: TodaySession): boolean {
-  return Boolean(session.location_label) && session.menu_count > 0;
-}
-
-/**
- * 오픈하려면 무엇이 남았는지 한 줄로. 다 됐으면 null — 버튼이 켜진 것으로 충분하다.
- * 영업시간은 넣지 않는다. 오픈 조건인지 아직 정해지지 않았다(product-rules.md `[미정]`).
- */
-function openHint(session: TodaySession | null): string | null {
-  const needLocation = !session?.location_label;
-  const needMenu = !session || session.menu_count === 0;
-
-  if (needLocation && needMenu) return "위치와 메뉴를 정하면 오픈할 수 있어요";
-  if (needLocation) return "위치만 정하면 오픈할 수 있어요";
-  if (needMenu) return "메뉴만 정하면 오픈할 수 있어요";
-  return null;
-}
-
 /** "2026-09-20" → "2026년 9월 20일 (일요일)". 값이 없으면 오늘 날짜를 쓴다 */
 function formatToday(date?: string): string {
   const base = date ? new Date(`${date}T00:00:00+09:00`) : new Date();
@@ -525,9 +345,4 @@ function formatToday(date?: string): string {
     day: "numeric",
     weekday: "long",
   });
-}
-
-/** "16:00" "21:00" → "오후 4시 ~ 오후 9시". 한쪽이라도 없으면 null */
-function formatHours(session: TodaySession | null): string | null {
-  return formatHoursText(session?.open_time, session?.close_time);
 }
