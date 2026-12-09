@@ -119,7 +119,7 @@
 
   /* 제목용. --font-jua는 app/layout.tsx에서 next/font가 넣어 준다 */
   --font-family-display: var(--font-jua), sans-serif;
-  /* 본문용. 프리텐다드는 app/layout.tsx의 <link>로 불러온다. 못 불러오면 기기의 기본 한글 서체로 보인다 */
+  /* 본문용. 프리텐다드는 app/layout.tsx가 패키지에서 불러온다. 못 불러오면 기기의 기본 한글 서체로 보인다 */
   --font-family-base:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
