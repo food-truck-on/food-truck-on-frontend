@@ -49,6 +49,16 @@ function isCallableSlug(slug: string): boolean {
 
 const STATUSES: readonly SessionStatus[] = ["preparing", "open", "closed"];
 
+/**
+ * 서버가 **아예 답하지 않았는가**(시간 초과·연결 실패). 서버가 오류로 답한 것(500 등)과 다르다.
+ *
+ * 백엔드 서버는 한동안 요청이 없으면 잠든다. 그때는 오류가 아니라 "깨어나는 중"이라
+ * 공유 페이지가 에러 화면 대신 기다리는 화면을 보이고 저절로 다시 불러온다(app/t/[slug]/page.tsx).
+ */
+export function isUnreachableError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "NETWORK_ERROR";
+}
+
 /** 6-2 응답. `CustomerFoodTruckDetailDto` (https://food-truck-on-backend.onrender.com/api/docs) */
 type TruckDetailResponse = {
   id: number;
