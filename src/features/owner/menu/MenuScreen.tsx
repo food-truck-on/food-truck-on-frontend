@@ -16,9 +16,9 @@ import {
   importYesterdayMenus,
   toggleSoldOut,
 } from "@/lib/mock/menus";
-import { getTodaySession } from "@/lib/mock/sessions";
 import type { Menu, NewMenu, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
+import { todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { AddMenuForm } from "./AddMenuForm";
 import styles from "./MenuScreen.module.css";
@@ -54,7 +54,7 @@ export function MenuScreen() {
     // 사용 안 함(is_active: false) 처리된 메뉴는 오늘 목록에 보이지 않는다
     select: (menus) => menus.filter((m) => m.is_active),
   });
-  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const sessionQuery = useQuery(todaySessionQuery);
   /** 메뉴 추가 입력 카드가 열려 있는가 (피그마 10) */
   const [adding, setAdding] = useState(false);
 
@@ -68,7 +68,7 @@ export function MenuScreen() {
    * 홈의 "메뉴" 줄과 "지금 오픈하기"가 이 값을 보므로 새로 받아 둔다
    */
   function refreshSession() {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.todaySession });
+    void queryClient.invalidateQueries({ queryKey: todaySessionQuery.queryKey });
   }
 
   /** 캐시에 든 메뉴 하나의 품절 여부만 바꾼다 */

@@ -11,9 +11,10 @@ import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
 import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
-import { getTodaySession, setSessionLocation } from "@/lib/mock/sessions";
+import { setSessionLocation } from "@/lib/mock/sessions";
 import type { SavedLocation, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
+import { patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { LocationMap } from "./LocationMap";
 import styles from "./LocationScreen.module.css";
@@ -50,7 +51,7 @@ export function LocationScreen() {
   const toast = useToast();
   const mapStatus = useKakaoMap();
   const queryClient = useQueryClient();
-  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const sessionQuery = useQuery(todaySessionQuery);
   const placesQuery = useQuery({
     queryKey: queryKeys.savedLocations,
     // 고정한 장소를 위로. select가 아니라 여기서 정렬한다 — 별을 끈 장소가 머무는 자리(applyFavorite)를 캐시에 그대로 둬야 한다
@@ -84,9 +85,7 @@ export function LocationScreen() {
       }),
     onSuccess: (result) => {
       // 홈의 "위치" 줄이 같은 캐시를 본다. 홈에 가자마자 새 위치가 보인다
-      queryClient.setQueryData<TodaySession | null>(queryKeys.todaySession, (prev) =>
-        prev ? { ...prev, location_label: result.location_label } : prev,
-      );
+      patchTodaySession(queryClient, { location_label: result.location_label });
       // "이 위치로 정하기"를 눌렀으니 토스트도 같은 말을 쓴다. 토스트는 앱 전체에 걸려 있어 홈에서도 보인다
       toast("위치를 정했어요");
       router.push("/owner");

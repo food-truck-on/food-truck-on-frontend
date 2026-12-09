@@ -9,12 +9,8 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { TextInput } from "@/components/TextInput/TextInput";
 import { useToast } from "@/components/Toast/Toast";
-import {
-  createFoodTruck,
-  getMyFoodTruck,
-  isTruckExistsError,
-} from "@/lib/mock/trucks";
-import { queryKeys } from "@/lib/query/keys";
+import { createFoodTruck, isTruckExistsError } from "@/lib/mock/trucks";
+import { myFoodTruckQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import styles from "./SetupScreen.module.css";
 
@@ -42,7 +38,7 @@ export function SetupScreen() {
   const toast = useToast();
   const queryClient = useQueryClient();
   /** 홈과 같은 캐시다. 홈에서 "트럭 없음"을 받고 넘어왔다면 다시 기다리지 않고 바로 입력 칸이 보인다 */
-  const truckQuery = useQuery({ queryKey: queryKeys.myFoodTruck, queryFn: getMyFoodTruck });
+  const truckQuery = useQuery(myFoodTruckQuery);
   const [name, setName] = useState("");
   /** "가게 등록하기"를 한 번이라도 눌렀는가. 누르기 전에는 입력 오류를 보이지 않는다(AddMenuForm과 같다) */
   const [tried, setTried] = useState(false);
@@ -60,7 +56,7 @@ export function SetupScreen() {
     },
     onSuccess: async (result) => {
       // 새 트럭을 받아 둔 뒤에 넘어간다. 캐시에 "트럭 없음"이 남은 채 홈에 가면 홈이 다시 이 화면으로 보낸다
-      await queryClient.invalidateQueries({ queryKey: queryKeys.myFoodTruck });
+      await queryClient.invalidateQueries({ queryKey: myFoodTruckQuery.queryKey });
       // "가게 등록하기"를 눌렀으니 토스트도 같은 말을 쓴다. 토스트는 앱 전체에 걸려 있어 홈에서도 보인다
       if (result === "created") toast("가게를 등록했어요");
       else toast("이미 등록한 가게가 있어서 홈으로 왔어요", "notice");

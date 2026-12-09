@@ -16,15 +16,9 @@ import {
 } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
 import { shareToKakao } from "@/lib/kakao/share";
-import {
-  closeSession,
-  getTodaySession,
-  openSession,
-  setSessionHours,
-} from "@/lib/mock/sessions";
-import { getMyFoodTruck } from "@/lib/mock/trucks";
 import type { TodaySession } from "@/lib/api/types";
-import { queryKeys } from "@/lib/query/keys";
+import { closeSession, openSession, setSessionHours } from "@/lib/mock/sessions";
+import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";
 import { formatHours as formatHoursText } from "@/lib/time";
@@ -57,8 +51,8 @@ export function HomeScreen() {
    * 오늘 세션은 위치 정하기·메뉴 정하기와 같은 캐시를 본다(lib/query/keys.ts).
    * 다른 탭을 다녀오면 전에 받은 값을 바로 보이고 뒤에서 새로 받는다
    */
-  const truckQuery = useQuery({ queryKey: queryKeys.myFoodTruck, queryFn: getMyFoodTruck });
-  const sessionQuery = useQuery({ queryKey: queryKeys.todaySession, queryFn: getTodaySession });
+  const truckQuery = useQuery(myFoodTruckQuery);
+  const sessionQuery = useQuery(todaySessionQuery);
   /** 머리말에 보일 로그인 계정. 서버에서 그릴 때는 저장소가 없어서 null이다 */
   const account = useSyncExternalStore(subscribeSession, getSignedInAccount, () => null);
   const [closeAsking, setCloseAsking] = useState(false);
@@ -78,14 +72,9 @@ export function HomeScreen() {
     if (noTruck) router.replace("/owner/setup");
   }, [noTruck, router]);
 
-  /**
-   * 저장한 결과를 오늘 세션 캐시에 바로 넣는다. 다시 불러오지 않는다 —
-   * 시험용 주소(?session=preparing)는 불러올 때마다 견본을 새로 줘서, 다시 불러오면 방금 한 오픈이 되돌아간다
-   */
+  /** 저장한 결과를 오늘 세션 캐시에 바로 넣는다. 다시 불러오지 않는다(lib/query/owner.ts) */
   function patchSession(next: Partial<TodaySession>) {
-    queryClient.setQueryData<TodaySession | null>(queryKeys.todaySession, (prev) =>
-      prev ? { ...prev, ...next } : prev,
-    );
+    patchTodaySession(queryClient, next);
   }
 
   const hoursMutation = useMutation({
