@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/error";
-import { mockParam } from "./scenario";
+import { mockParam, mockScenariosEnabled } from "./scenario";
 
 /**
  * 가짜 서버 호출. 실제 API가 오기 전까지 화면은 이 함수를 거쳐 데이터를 받는다.
@@ -8,6 +8,7 @@ import { mockParam } from "./scenario";
  * 그래야 로딩 · 에러 · 빈 상태 화면을 지금 만들어 볼 수 있다.
  *
  * 브라우저 주소 끝에 ?mock=… 을 붙이면 상황을 바꿔 볼 수 있다.
+ * (개발 서버에서는 항상, 배포본에서는 NEXT_PUBLIC_MOCK_SCENARIOS=on일 때만 — scenario.ts)
  *   /owner/menu?mock=slow    3초 걸린다       → 스켈레톤 확인
  *   /owner/menu?mock=error   서버 오류가 난다 → 에러 화면 확인
  *   /owner/menu?mock=empty   빈 데이터가 온다 → 빈 상태 확인
@@ -28,6 +29,9 @@ export type MockScenario =
  * 서버 컴포넌트(`/t/:slug`)는 주소창이 없어서 searchParams를 받아 이 함수로 넘긴다.
  */
 export function parseScenario(value: unknown): MockScenario {
+  // 배포본에서는 환경 변수를 켰을 때만 듣는다(scenario.ts)
+  if (!mockScenariosEnabled) return "normal";
+
   if (
     value === "slow" ||
     value === "error" ||
