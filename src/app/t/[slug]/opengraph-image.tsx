@@ -22,6 +22,13 @@ import { siteName } from "@/lib/site";
  */
 export const dynamic = "force-dynamic";
 
+/**
+ * 이미지가 백엔드를 기다리는 최대 시간. 화면(10초)보다 짧다(2026-12-01).
+ * 링크 미리보기 크롤러는 이미지를 오래 기다리지 않는다. 백엔드가 잠들어 있을 때 10초를 다 기다리면
+ * 서비스 이름 카드조차 못 보내고 이미지 없는 미리보기가 된다. 3초에 끊고 대체 카드를 보낸다.
+ */
+const OG_TIMEOUT_MS = 3_000;
+
 export const alt = "트럭 이름, 오늘 위치, 영업 상태";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -37,7 +44,7 @@ export default async function Image({
    * 여기서 오류를 내면 카카오톡 미리보기에 깨진 이미지가 붙는다. 백엔드 서버가 잠들어 있으면 실제로 그렇게 된다.
    * 트럭 정보를 모르는 채로는 상태를 지어낼 수 없으니, 없는 슬러그와 같은 서비스 이름 카드로 대신한다.
    */
-  const truck = await getSharedTruck(slug, "normal").catch(() => null);
+  const truck = await getSharedTruck(slug, "normal", OG_TIMEOUT_MS).catch(() => null);
 
   // 없는 슬러그 · 불러오지 못함 — 서비스 이름만 그린다
   if (!truck) {

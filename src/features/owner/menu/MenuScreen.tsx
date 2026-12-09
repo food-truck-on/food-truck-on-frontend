@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Icon } from "@/components/Icon/Icon";
 import { MenuCard } from "@/components/MenuCard/MenuCard";
@@ -69,8 +69,32 @@ export function MenuScreen() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.todaySession });
   }
 
+  /** 캐시에 든 메뉴 하나의 품절 여부만 바꾼다 */
+  function setSoldOut(menuId: number, soldOut: boolean) {
+    updateMenus((menus) =>
+      menus.map((m) => (m.id === menuId ? { ...m, is_sold_out: soldOut } : m)),
+    );
+  }
+
+  /**
+   * 품절 요청이 나가 있는 메뉴. 응답이 오기 전에 **같은 메뉴**를 또 누르면 무시한다 —
+   * 4-6이 "반전"이라 두 번 가면 도로 돌아온다. 다른 메뉴는 기다리지 않고 바로 누를 수 있다.
+   */
+  const togglingIds = useRef(new Set<number>());
+
+  /*
+   * 스위치는 누르는 순간 바뀐다(2026-12-01). 서버 답을 기다리지 않고 먼저 그리고, 실패하면 되돌린다.
+   *
+   * 전에는 답이 온 뒤에야 스위치가 움직였고, 그동안 다른 메뉴를 눌러도 아무 반응이 없었다
+   * (요청 하나가 끝날 때까지 전부 막았다). 줄 선 손님 앞에서 품절 두 개를 연달아 누르면 하나가 빠졌다.
+   */
   const toggleMutation = useMutation({
-    mutationFn: (menuId: number) => toggleSoldOut(menuId),
+    mutationFn: (menu: Menu) => toggleSoldOut(menu.id),
+    onMutate: async (menu) => {
+      // 뒤에서 다시 받던 목록이 늦게 도착해 방금 바꾼 값을 덮지 않게 멈춘다
+      await queryClient.cancelQueries({ queryKey: queryKeys.menus });
+      setSoldOut(menu.id, !menu.is_sold_out);
+    },
     onSuccess: (result) => {
       updateMenus((menus) => menus.map((m) => (m.id === result.id ? { ...m, ...result } : m)));
       // 저장 버튼이 없어서 배지만 바뀌면 서버에 저장됐는지 알 수 없다.
@@ -81,11 +105,16 @@ export function MenuScreen() {
           : "다시 판매로 바꿨어요. 손님 화면에도 바로 보여요",
       );
     },
-    onError: () => {
+    onError: (_error, menu) => {
+      // 먼저 그려 둔 것을 누르기 전으로 되돌린다. 다른 메뉴는 건드리지 않는다
+      setSoldOut(menu.id, menu.is_sold_out);
       toast(
         "품절 상태를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
         "notice",
       );
+    },
+    onSettled: (_result, _error, menu) => {
+      togglingIds.current.delete(menu.id);
     },
   });
 
@@ -135,10 +164,11 @@ export function MenuScreen() {
     },
   });
 
-  /** 품절 토글 요청이 진행 중인 메뉴. 연타로 두 번 뒤집히지 않게 막는다 */
+  /** 같은 메뉴의 요청이 아직 나가 있으면 무시한다. 연타로 두 번 뒤집히지 않게 막는다 */
   function handleToggle(menu: Menu) {
-    if (toggleMutation.isPending) return;
-    toggleMutation.mutate(menu.id);
+    if (togglingIds.current.has(menu.id)) return;
+    togglingIds.current.add(menu.id);
+    toggleMutation.mutate(menu);
   }
 
   function handleImport(session: TodaySession) {

@@ -8,9 +8,10 @@
  *   /owner/menu?mock=slow    3초 걸린다       → 스켈레톤 확인
  *   /owner/menu?mock=error   서버 오류가 난다 → 에러 화면 확인
  *   /owner/menu?mock=empty   빈 데이터가 온다 → 빈 상태 확인
+ *   /t/takoyaki-dalin?mock=unreachable   서버가 답하지 않는다 → 공유 페이지의 "기다리는 중" 화면 확인
  */
 
-export type MockScenario = "normal" | "slow" | "error" | "empty";
+export type MockScenario = "normal" | "slow" | "error" | "empty" | "unreachable";
 
 /**
  * API가 실패했을 때 던지는 에러.
@@ -31,7 +32,14 @@ export class ApiError extends Error {
  * 서버 컴포넌트(`/t/:slug`)는 주소창이 없어서 searchParams를 받아 이 함수로 넘긴다.
  */
 export function parseScenario(value: unknown): MockScenario {
-  if (value === "slow" || value === "error" || value === "empty") return value;
+  if (
+    value === "slow" ||
+    value === "error" ||
+    value === "empty" ||
+    value === "unreachable"
+  ) {
+    return value;
+  }
   return "normal";
 }
 
@@ -61,6 +69,11 @@ export async function mockFetch<T>(
 
   if (scenario === "error") {
     throw new ApiError("INTERNAL_SERVER_ERROR", "서버에 연결하지 못했어요");
+  }
+
+  // 서버가 아예 답하지 않은 경우(시간 초과·연결 실패). 실제 호출(lib/api/customer.ts)이 던지는 것과 같은 code다
+  if (scenario === "unreachable") {
+    throw new ApiError("NETWORK_ERROR", "서버에 연결하지 못했어요");
   }
 
   // 화면이 받은 값을 고쳐도 목데이터 원본은 안 바뀌게 복사본을 준다

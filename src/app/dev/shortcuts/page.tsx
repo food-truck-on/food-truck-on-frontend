@@ -51,6 +51,7 @@ const groups = [
       ["/t/dakkochi-hyeongje", "준비 중 — 긴 메뉴명 (주변 트럭에도 나옴)"],
       ["/t/takoyaki-dalin?mock=slow", "로딩 (3초)"],
       ["/t/takoyaki-dalin?mock=error", "에러"],
+      ["/t/takoyaki-dalin?mock=unreachable", "서버가 답하지 않음 — 기다리는 화면(저절로 다시 불러옴)"],
       ["/t/no-such-truck", "없는 링크"],
       ["/t/takoyaki-dalin/opengraph-image", "카카오톡 미리보기 이미지"],
     ],

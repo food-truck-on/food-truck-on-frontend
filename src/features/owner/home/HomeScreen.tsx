@@ -247,11 +247,16 @@ export function HomeScreen() {
          * 긴 제목 둘에는 트럭 그림을 붙이지 않는다 — 360px에서 그림만 혼자 다음 줄로 넘어갔다.
          */}
         <h1 className={styles.title}>
-          {isOpen
-            ? "손님들이 지금 찾아오고 있어요"
-            : ready
-              ? "준비 끝! 이제 오픈만 하면 돼요"
-              : "오늘 영업 준비되셨나요? 🚚"}
+          {isOpen ? (
+            "손님들이 지금 찾아오고 있어요"
+          ) : ready ? (
+            "준비 끝! 이제 오픈만 하면 돼요"
+          ) : (
+            <>
+              {/* 그림은 장식이다. 스크린리더가 "배달 트럭"이라고 읽지 않게 숨긴다(2026-12-01) */}
+              오늘 영업 준비되셨나요? <span aria-hidden="true">🚚</span>
+            </>
+          )}
         </h1>
       </header>
 
@@ -334,7 +339,7 @@ export function HomeScreen() {
               disabled={!session || !ready}
               onClick={() => session && handleOpen(session)}
             >
-              🎉 지금 오픈하기
+              <span aria-hidden="true">🎉</span> 지금 오픈하기
             </Button>
           </>
         )}

@@ -14,7 +14,7 @@ export function NotifyButton() {
   return (
     <footer className={styles.footer}>
       <Button block variant="secondary" disabled>
-        🔔 오픈 알림 받기
+        <span aria-hidden="true">🔔</span> 오픈 알림 받기
       </Button>
       <p className={styles.soonNote}>오픈 알림은 아직 준비하고 있는 기능이에요</p>
     </footer>

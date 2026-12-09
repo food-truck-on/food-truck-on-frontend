@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { CallbackScreen } from "@/features/auth/CallbackScreen";
 import { isProvider } from "@/lib/auth/social";
+
+export const metadata: Metadata = { title: "로그인하는 중" };
 
 /**
  * 카카오·구글 인증을 마치고 돌아오는 자리. 인증 페이지가 주소 끝에 결과를 붙여 보낸다.

@@ -31,7 +31,33 @@ const TIMEOUT_MS = 10_000;
  */
 const RESERVED_SLUGS = new Set(["nearby"]);
 
+/** 슬러그 최대 길이. 가게 이름 20자 + 무작위 6자를 넉넉히 넘는 값이다. 그보다 길면 부르지 않는다 */
+const SLUG_MAX_LENGTH = 100;
+
+/**
+ * 백엔드에 보내도 되는 슬러그인가. 아니면 부르지 않고 없는 트럭으로 본다(2026-12-01).
+ *
+ * `.` · `..`는 `encodeURIComponent`를 그대로 통과한다. `/t/..`로 들어오면 주소가
+ * `…/food-trucks/..` → `…/customer/`로 접혀서 **다른 엔드포인트**를 부르게 된다.
+ * 지금은 404가 돌아와 탈이 없지만, 주소로 받은 글자가 부를 곳을 바꾸게 두지 않는다.
+ */
+function isCallableSlug(slug: string): boolean {
+  if (!slug || slug === "." || slug === "..") return false;
+  if (slug.length > SLUG_MAX_LENGTH) return false;
+  return !RESERVED_SLUGS.has(slug);
+}
+
 const STATUSES: readonly SessionStatus[] = ["preparing", "open", "closed"];
+
+/**
+ * 서버가 **아예 답하지 않았는가**(시간 초과·연결 실패). 서버가 오류로 답한 것(500 등)과 다르다.
+ *
+ * 백엔드 서버는 한동안 요청이 없으면 잠든다. 그때는 오류가 아니라 "깨어나는 중"이라
+ * 공유 페이지가 에러 화면 대신 기다리는 화면을 보이고 저절로 다시 불러온다(app/t/[slug]/page.tsx).
+ */
+export function isUnreachableError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "NETWORK_ERROR";
+}
 
 /** 6-2 응답. `CustomerFoodTruckDetailDto` (https://food-truck-on-backend.onrender.com/api/docs) */
 type TruckDetailResponse = {
@@ -111,10 +137,14 @@ function normalizeSlug(slug: string): string {
  * 이 화면은 위치 권한을 묻지 않아서 `lat` · `lng`를 보내지 않는다. `distance_m`은 null로 온다.
  * 영업 상태는 하루에도 바뀌므로 캐시하지 않는다.
  *
+ * @param timeoutMs 기다리는 최대 시간. 미리보기 이미지는 화면보다 짧게 기다린다(opengraph-image.tsx)
  * @throws ApiError 서버가 답하지 않거나(시간 초과 포함) 404가 아닌 오류를 줬을 때
  */
-export async function fetchSharedTruck(slug: string): Promise<SharedTruck | null> {
-  if (!slug || RESERVED_SLUGS.has(slug)) return null;
+export async function fetchSharedTruck(
+  slug: string,
+  timeoutMs: number = TIMEOUT_MS,
+): Promise<SharedTruck | null> {
+  if (!isCallableSlug(slug)) return null;
 
   let response: Response;
   try {
@@ -123,7 +153,7 @@ export async function fetchSharedTruck(slug: string): Promise<SharedTruck | null
       {
         cache: "no-store",
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
   } catch {
@@ -165,14 +195,19 @@ export async function fetchSharedTruck(slug: string): Promise<SharedTruck | null
  * 페이지 본문과 카카오톡 미리보기(generateMetadata)가 같은 데이터를 쓰기 때문이다.
  *
  * @param scenario `?mock=` 값. 목 슬러그에만 듣는다(로딩·에러·쉬어요 확인용)
+ * @param timeoutMs 실제 API를 기다리는 최대 시간. 주지 않으면 10초다
  */
 export const getSharedTruck = cache(
-  (slug: string, scenario: MockScenario): Promise<SharedTruck | null> => {
+  (
+    slug: string,
+    scenario: MockScenario,
+    timeoutMs?: number,
+  ): Promise<SharedTruck | null> => {
     const key = normalizeSlug(slug);
 
     if (!API_BASE_URL || isMockSharedSlug(key)) {
       return getMockSharedTruck(key, scenario);
     }
-    return fetchSharedTruck(key);
+    return fetchSharedTruck(key, timeoutMs);
   },
 );
