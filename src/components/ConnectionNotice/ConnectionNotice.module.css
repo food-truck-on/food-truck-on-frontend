@@ -1,0 +1,48 @@
+/*
+ * 연결 안내 한 줄. 화면 맨 위, 내용 위에 놓인다(겹쳐 띄우지 않는다 — 지도나 머리말을 가리지 않게).
+ *
+ * 디자인이 없어 기존 토큰으로만 그렸다. 주변 트럭 화면의 "위치 없이 보는 중" 안내와 같은 문법이다
+ * (느낌표 아이콘 + 보조 설명 글자 + 밑줄 버튼). 놓이는 화면의 바탕이 회색(사장님 화면)일 수도
+ * 흰색(주변 트럭)일 수도 있어서, 흰 면에 아래 선을 그어 어느 쪽에서도 구분되게 했다.
+ */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  padding: var(--space-2) var(--space-4);
+
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* 아이콘(20px)을 보조 설명 첫 줄(22px)에 맞춘다 */
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: calc(var(--space-1) / 4);
+  color: var(--text-secondary);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+
+  /* 버튼이 옆에 있을 때 글자 첫 줄이 버튼(44px) 가운데에 오지 않고 위에 붙는다. 여러 줄이 되어도 자연스럽다 */
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/* 링크처럼 보이는 버튼. 색이 아니라 밑줄로 알린다(design-system.md "상태") */
+.action {
+  flex-shrink: 0;
+  align-self: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-1);
+
+  font: var(--font-caption-strong);
+  color: var(--text-default);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { ConnectionNotice } from "@/components/ConnectionNotice/ConnectionNotice";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { QueryProvider } from "@/lib/query/QueryProvider";
 
@@ -22,5 +23,11 @@ export default function OwnerLayout({ children }: LayoutProps<"/owner">) {
     if (signedIn === false) router.replace("/login");
   }, [signedIn, router]);
 
-  return signedIn ? <QueryProvider>{children}</QueryProvider> : null;
+  return signedIn ? (
+    <QueryProvider>
+      {/* 연결이 끊겼거나 새로 받기에 실패했을 때 화면 위에 한 줄로 알린다 */}
+      <ConnectionNotice />
+      {children}
+    </QueryProvider>
+  ) : null;
 }
