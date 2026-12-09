@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { formatDuration, minutesUntilClose } from "@/lib/time";
-import styles from "./SharedTruckScreen.module.css";
+import styles from "./TruckHours.module.css";
 
 /*
  * 지금 시각을 분 단위로 읽는다. 30초마다 다시 읽어서 분이 바뀌면 다시 그린다.

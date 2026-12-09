@@ -1,0 +1,19 @@
+/*
+ * 영업시간 · 남은 시간 · 준비 중 안내. 공유 페이지와 주변 트럭 시트가 같이 쓴다(TruckHours · RemainingTime).
+ * 줄 사이 간격은 이 줄들을 담는 쪽(머리말 · 시트 제목 묶음)이 정한다.
+ */
+.hours {
+  font: var(--font-body);
+  color: var(--text-secondary);
+}
+
+.remaining {
+  font: var(--font-caption-strong);
+  color: var(--brand-primary-text);
+}
+
+.notice {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}

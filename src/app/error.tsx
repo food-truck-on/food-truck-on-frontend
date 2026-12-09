@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Button } from "@/components/Button/Button";
 import styles from "@/features/auth/auth.module.css";
 
@@ -28,9 +27,9 @@ export default function RootError({ retry }: { retry: () => void }) {
         <Button block onClick={() => retry()}>
           다시 불러오기
         </Button>
-        <Link className={styles.secondaryLink} href="/">
+        <Button block variant="secondary" href="/">
           처음 화면으로 가기
-        </Link>
+        </Button>
       </div>
     </main>
   );
