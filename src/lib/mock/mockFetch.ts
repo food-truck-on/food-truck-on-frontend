@@ -12,9 +12,16 @@ import { mockParam } from "./scenario";
  *   /owner/menu?mock=error   서버 오류가 난다 → 에러 화면 확인
  *   /owner/menu?mock=empty   빈 데이터가 온다 → 빈 상태 확인
  *   /t/takoyaki-dalin?mock=unreachable   서버가 답하지 않는다 → 공유 페이지의 "기다리는 중" 화면 확인
+ *   /owner?mock=unauthorized             로그인이 풀렸다(401) → 세션을 지우고 로그인으로 보내는지 확인
  */
 
-export type MockScenario = "normal" | "slow" | "error" | "empty" | "unreachable";
+export type MockScenario =
+  | "normal"
+  | "slow"
+  | "error"
+  | "empty"
+  | "unreachable"
+  | "unauthorized";
 
 /**
  * ?mock= 값을 시나리오로 바꾼다. 모르는 값이면 normal.
@@ -25,7 +32,8 @@ export function parseScenario(value: unknown): MockScenario {
     value === "slow" ||
     value === "error" ||
     value === "empty" ||
-    value === "unreachable"
+    value === "unreachable" ||
+    value === "unauthorized"
   ) {
     return value;
   }
@@ -61,6 +69,11 @@ export async function mockFetch<T>(
   // 서버가 아예 답하지 않은 경우(시간 초과·연결 실패). 실제 호출(lib/api/customer.ts)이 던지는 것과 같은 code다
   if (scenario === "unreachable") {
     throw new ApiError("NETWORK_ERROR", "서버에 연결하지 못했어요");
+  }
+
+  // 토큰이 만료됐거나 무효가 된 경우. 명세의 공통 에러 응답이 401에 UNAUTHORIZED를 쓴다
+  if (scenario === "unauthorized") {
+    throw new ApiError("UNAUTHORIZED", "로그인이 필요해요");
   }
 
   // 화면이 받은 값을 고쳐도 목데이터 원본은 안 바뀌게 복사본을 준다

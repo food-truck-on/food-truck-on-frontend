@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { ConnectionNotice } from "@/components/ConnectionNotice/ConnectionNotice";
+import { SessionExpiryWatcher } from "@/features/auth/SessionExpiryWatcher";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { QueryProvider } from "@/lib/query/QueryProvider";
 
@@ -25,6 +26,8 @@ export default function OwnerLayout({ children }: LayoutProps<"/owner">) {
 
   return signedIn ? (
     <QueryProvider>
+      {/* 서버가 로그인이 풀렸다고 답하면(401) 세션을 지운다. 그러면 위의 effect가 로그인으로 보낸다 */}
+      <SessionExpiryWatcher />
       {/* 연결이 끊겼거나 새로 받기에 실패했을 때 화면 위에 한 줄로 알린다 */}
       <ConnectionNotice />
       {children}

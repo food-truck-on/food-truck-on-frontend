@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api/error";
+import { isUnauthorizedError } from "@/lib/api/error";
 import { mockFetch } from "./mockFetch";
 import type { SocialLoginResult, SocialProvider } from "@/lib/api/types";
 
@@ -53,5 +53,5 @@ export function logout(): Promise<void> {
  * 명세의 공통 에러 응답이 401에 `UNAUTHORIZED`를 쓴다.
  */
 export function isAlreadySignedOutError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === "UNAUTHORIZED";
+  return isUnauthorizedError(error);
 }

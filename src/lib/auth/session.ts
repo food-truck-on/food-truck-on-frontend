@@ -54,9 +54,36 @@ export function clearSession(): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/** 같은 글자면 다시 풀어 보지 않는다. useSyncExternalStore가 그릴 때마다 부른다 */
+let checkedRaw: string | null = null;
+let checkedValid = false;
+
+/**
+ * 로그인돼 있는가. **저장된 값에 토큰이 들어 있어야** 로그인으로 본다(2026-12-01).
+ *
+ * 전에는 키가 있기만 하면 로그인으로 봤다. 값이 깨졌거나(저장 도중 끊김) 누가 아무 글자나 넣어 둬도
+ * 사장님 화면이 열렸다. 그런 값은 로그인하지 않은 것으로 본다 — 사장님 화면이 로그인으로 보낸다.
+ *
+ * 이건 **화면을 보여 줄지**만 정한다. 토큰이 진짜인지는 서버만 안다. 서버가 401을 주면
+ * 그때 세션을 지우고 로그인으로 보낸다(features/auth/SessionExpiryWatcher.tsx).
+ */
 export function hasSession(): boolean {
+  let raw: string | null;
   try {
-    return localStorage.getItem(KEY) !== null;
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return false;
+  }
+  if (raw === checkedRaw) return checkedValid;
+  checkedRaw = raw;
+  checkedValid = raw !== null && hasToken(raw);
+  return checkedValid;
+}
+
+function hasToken(raw: string): boolean {
+  try {
+    const session = JSON.parse(raw) as Partial<Session> | null;
+    return typeof session?.access_token === "string" && session.access_token !== "";
   } catch {
     return false;
   }
