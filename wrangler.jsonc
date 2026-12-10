@@ -1,0 +1,38 @@
+/*
+ * Cloudflare Workers 배포 설정 (OpenNext). 2026-12-10 추가.
+ *
+ * 전에는 이 파일이 없어서 Cloudflare가 빌드 때 설정을 자동으로 만들었다.
+ * 그때 Worker 이름을 package.json의 name("food-truck-on")에서 가져와
+ * 자기 자신을 가리키는 바인딩(WORKER_SELF_REFERENCE)이 없는 Worker를 가리켰고, 배포가 실패했다(code 10143).
+ * 실제 Worker 이름은 Cloudflare 대시보드의 "food-truck-on-frontend"다. name과 services.service를 반드시 같게 둔다.
+ *
+ * Cloudflare 대시보드 빌드 설정(2026-12-10 확인)
+ *   Build command                   npm run build  → scripts/build.mjs가 WORKERS_CI일 때 OpenNext 빌드로 .open-next를 만든다
+ *   Deploy command (main)           npx wrangler deploy
+ *   Deploy command (그 밖 브랜치)   npx wrangler preview  → 아래 "previews" 블록이 있어야 돈다
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "food-truck-on-frontend",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // OpenNext가 자기 자신에게 요청을 보낼 때 쓴다. 위 name과 같아야 한다
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "food-truck-on-frontend"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  // 브랜치·PR 미리보기(Worker Previews, `wrangler preview`)용 설정. 이 블록이 없으면 미리보기 배포가 실패한다.
+  // 미리보기는 서비스 바인딩을 지원하지 않아 WORKER_SELF_REFERENCE는 빠진다(경고만 뜬다).
+  // 이 앱은 ISR 재검증 큐를 쓰지 않아 미리보기 동작에는 영향이 없다
+  "previews": {}
+}
