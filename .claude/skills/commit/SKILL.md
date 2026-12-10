@@ -1,6 +1,6 @@
 ---
 name: commit
-description: 작업 트리의 변경을 논리 단위로 나눠 프로젝트 커밋 컨벤션(`<type>: <무엇을> — <왜>`)으로 커밋한다. main이면 기능 브랜치부터 판다. 사용자가 /commit 하거나 "커밋해줘"라고 할 때 쓴다.
+description: 작업 트리의 변경을 논리 단위로 나눠 프로젝트 커밋 컨벤션(`<type>: <무엇을> — <왜>`)으로 커밋한다. main이면 작업 브랜치부터 판다(코드·문서·설정 모두). 사용자가 /commit 하거나 "커밋해줘"라고 할 때 쓴다.
 argument-hint: "[브랜치 이름 또는 커밋 의도 메모, 생략 가능]"
 allowed-tools: Bash(git *), Bash(npm run lint), Read, Grep, Glob
 ---
@@ -21,13 +21,15 @@ git log --oneline -10   # 최근 메시지 톤 확인
 
 ## 2단계 — 브랜치 확인 (CLAUDE.md 7번 강제 규칙)
 
-현재 브랜치가 `main`이면 **커밋 전에 기능 브랜치를 판다.** main에서의 커밋은 훅(`guard-main.mjs`)이 막는다.
+현재 브랜치가 `main`이면 **커밋 전에 작업 브랜치를 판다.** 문서·설정만 바뀌었어도 같다. main에서의 커밋은 훅(`guard-main.mjs`)이 막는다.
+
+> 원래는 파일을 고치기 **전에** 브랜치가 있어야 한다(`guard-edit-main.mjs`가 main에서의 수정을 막는다). 여기서 main을 만났다면 훅 밖(셸·에디터)에서 고친 변경이다.
 
 - 이름: `<type>/<짧은-영문-설명>` — 예: `feat/nearby-filter`, `fix/login-flash`, `docs/harness`
 - 인자로 브랜치 이름을 받았으면 그걸 쓴다.
 - `git switch -c <이름>` — 작업 트리 변경은 그대로 따라온다.
 
-이미 기능 브랜치에 있으면 그대로 쓴다.
+이미 작업 브랜치에 있으면 그대로 쓴다.
 
 ## 3단계 — 검사
 

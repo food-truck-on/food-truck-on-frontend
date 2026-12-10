@@ -37,15 +37,11 @@ npm run typecheck   # 타입 검사만 (next typegen + tsc, 빌드 없이)
 npm test            # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
 ```
 
-- CI(`.github/workflows/ci.yml`)가 PR마다 검사를 돌린다.
-
-- Cloudflare 배포 명령은 아직 정하지 않았다. 배포 설정 파일이 생기면 여기에 적는다.
-
 ## 4. 스킬
 
 - /commit — 바뀐 내용을 논리 단위로 나눠 컨벤션에 맞게 커밋한다. main이면 브랜치부터 판다 (`.claude/skills/commit`)
 
-- /pr-merge — 기능 브랜치를 push → PR 생성 → main으로 머지 → 로컬 main 최신화 (`.claude/skills/pr-merge`)
+- /pr-merge — 작업 브랜치를 push → PR 생성 → main으로 머지 → 로컬 main 최신화 (`.claude/skills/pr-merge`)
 
 - /log — 오늘 작업을 `docs/devlog/YYYY-MM-DD.md` 개발일지로 남긴다 (`.claude/commands/log.md`)
 
@@ -58,6 +54,7 @@ type은 `feat` `fix` `refactor` `docs` `chore` `style` `test` 중 하나.
 
 | 시점 | 스크립트 | 하는 일 |
 |---|---|---|
+| 파일 수정 전 | `guard-edit-main.mjs` | main 브랜치에서 레포 파일(코드·문서·설정 모두)을 고치려 하면 막고 브랜치부터 파라고 알린다. `.gitignore` 대상과 레포 밖 파일은 통과 (7번 규칙) |
 | Bash 실행 전 | `guard-main.mjs` | main 브랜치에서의 `git commit`, main으로의 `git push`, `--force` push를 막는다 (7번 규칙) |
 | 파일 수정 후 | `lint-on-edit.mjs` | 고친 `src/` 파일 하나에 ESLint를 돌려 오류를 되돌려 준다. CSS·TSX에 hex 색이 새로 박혔으면 토큰을 쓰라고 알린다 |
 
@@ -79,9 +76,10 @@ type은 `feat` `fix` `refactor` `docs` `chore` `style` `test` 중 하나.
 
 ## 7. 강제 규칙
 
-- 반드시 기능구현때는 branch를 파고, 머지할 때는 main으로.
-  - main에 직접 커밋·push하지 않는다. 훅이 막는다.
-  - 브랜치 이름: `<type>/<짧은-영문-설명>` (예: `feat/nearby-filter`, `fix/login-flash`)
+- 반드시 변경사항이 생기면 branch를 파고, 머지할 때는 main으로.
+  - 기능 구현만이 아니다. **코드·문서·설정·하네스(`.claude/`) 등 커밋될 파일을 하나라도 고치기 전에** 브랜치부터 판다.
+  - main에서는 파일을 고치지도, 커밋·push하지도 않는다. 훅이 막는다.
+  - 브랜치 이름: `<type>/<짧은-영문-설명>` (예: `feat/nearby-filter`, `fix/login-flash`, `docs/branch-rule`)
   - main으로는 /pr-merge로 PR을 거쳐 머지한다.
 - `docs/product-rules.md`에 `[미정]`으로 표시된 항목은 구현하지 마라. 그 부분에 닿는 작업이면 멈추고 무엇을 정해야 하는지 알려라.
 - 색·간격·글자 크기는 `src/styles/tokens.css`의 토큰만 쓴다. hex·px를 직접 쓰지 않는다 (예외: 카카오 규정색).
