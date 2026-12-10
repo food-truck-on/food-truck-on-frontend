@@ -1,12 +1,12 @@
 /**
  * 서비스의 절대 주소. 카카오톡 미리보기(OG)는 이미지·링크 주소가 `https://`로 시작해야 한다.
  *
- * **주소를 코드에 박지 않는다.** 지금은 Vercel이지만 11/9 회의 뒤 백엔드 EC2로 옮길 수 있다.
+ * **주소를 코드에 박지 않는다.** 배포는 Cloudflare(food-truck.cc)와 Vercel 두 곳이다(2026-12-10). 옮겨도 이 값만 바꾼다.
  * 옮기면 환경 변수 `NEXT_PUBLIC_SITE_URL` 하나만 바꾼다.
  *
  * 순서
  *   1. NEXT_PUBLIC_SITE_URL                  직접 정한 주소. 배포 후 반드시 넣는다
- *   2. VERCEL_PROJECT_PRODUCTION_URL         Vercel이 자동으로 넣어 주는 값. 1을 넣기 전 첫 배포용
+ *   2. VERCEL_PROJECT_PRODUCTION_URL         Vercel이 자동으로 넣어 주는 값. Cloudflare에는 이런 값이 없으니 1을 반드시 넣는다
  *   3. http://localhost:3001                 로컬 개발
  */
 function resolveSiteUrl(): string {
