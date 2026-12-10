@@ -42,13 +42,19 @@ if (/\bgit\s+commit\b/.test(command) && onMain) {
   );
 }
 
-if (/\bgit\s+push\b/.test(command)) {
-  if (/(\s--force\b|\s-f\b|\s--force-with-lease\b)/.test(command)) {
+// push 검사는 `git push`가 든 조각만 본다 — 같은 줄의 `gh pr create --base main`이 걸리지 않게
+const pushSegments = command
+  .split(/&&|\|\||;|\||\n/)
+  .map((s) => s.trim())
+  .filter((s) => /^git\s+push\b/.test(s));
+
+for (const seg of pushSegments) {
+  if (/(\s--force\b|\s-f\b|\s--force-with-lease\b)/.test(seg)) {
     block("force push는 막혀 있다. 꼭 필요하면 사용자에게 직접 하도록 요청하라.");
   }
-  const pushTargetsMain = /(\s|:)main(\s|$|;|&|\|)/.test(command);
+  const pushTargetsMain = /(\s|:)main(\s|$)/.test(seg);
   // 브랜치를 적지 않은 push(`git push`, `git push -u origin`)는 현재 브랜치를 올린다
-  const barePush = /\bgit\s+push((\s+-\S+)*)(\s+origin)?((\s+-\S+)*)\s*($|;|&|\|)/.test(command);
+  const barePush = /^git\s+push((\s+-\S+)*)(\s+origin)?((\s+-\S+)*)\s*$/.test(seg);
   if (pushTargetsMain || (onMain && barePush)) {
     block("main으로 직접 push할 수 없다. 기능 브랜치를 push하고 /pr-merge로 PR을 거쳐 머지하라. (CLAUDE.md 7번)");
   }
