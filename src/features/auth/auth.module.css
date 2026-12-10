@@ -89,8 +89,10 @@
   }
 }
 
+/* 링크는 색이 아니라 밑줄로 알린다. 정보색(파랑)은 글자에 쓰지 않는다 — 흰 배경 대비 3.68:1 (design-system.md "상태") */
 .devLink {
   font: var(--font-caption);
-  color: var(--info);
+  color: var(--text-secondary);
   text-align: center;
+  text-decoration: underline;
 }

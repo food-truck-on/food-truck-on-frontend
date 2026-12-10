@@ -101,7 +101,7 @@
   padding: 0 var(--space-2);
 
   font: var(--font-label);
-  line-height: var(--font-subtitle-size);
+  line-height: var(--font-label-line);
   color: var(--text-secondary);
 
   background: var(--bg-page);

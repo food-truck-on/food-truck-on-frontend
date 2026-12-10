@@ -9,6 +9,7 @@ import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { mockParam } from "@/lib/mock/scenario";
+import { useOnline } from "@/lib/network/useOnline";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
 import type { NearbyTruck, SharedTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
@@ -50,6 +51,7 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
    * 6-2 자리. 목데이터를 바로 부른다 — 실제 6-2 호출(lib/api/customer.ts)은 서버에서만 돈다.
    * 이 화면은 브라우저에서 그려서 CORS가 풀려야 부를 수 있다(frontend.md "API 호출 코드는 아직 쓰지 마라").
    */
+  const online = useOnline();
   const detailQuery = useQuery({
     queryKey: queryKeys.sharedTruck(truck.share_slug),
     queryFn: () =>
@@ -126,7 +128,12 @@ function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void
           <StateMessage
             variant="inline"
             role="alert"
-            description="메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요"
+            description={
+              // 목록(LoadError)과 같은 상황을 같은 말로 — 오프라인이면 그렇다고 말한다
+              online
+                ? "메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 불러와 주세요"
+                : "메뉴를 불러오지 못했어요. 인터넷 연결이 끊겨 있어요"
+            }
           >
             <Button variant="secondary" onClick={() => void detailQuery.refetch()}>
               다시 불러오기
