@@ -64,7 +64,10 @@ export function isUnreachableError(error: unknown): boolean {
 export type TruckDetailResponse = {
   id: number;
   name: string;
-  status: SessionStatus;
+  /** 트럭 소개글(FOOD-TRUCK-2·3). 화면에는 아직 쓰지 않는다 — 어디에 보일지 디자인이 정해지지 않았다 */
+  description: string | null;
+  /** 오늘 세션이 없거나 위치를 정하지 않았으면 null. 화면은 이걸 "오늘은 쉬어요"로 그린다 */
+  status: SessionStatus | null;
   location_label: string | null;
   open_time: string | null;
   close_time: string | null;
@@ -80,29 +83,25 @@ function isTruckDetail(value: unknown): value is TruckDetailResponse {
   return (
     typeof data.id === "number" &&
     typeof data.name === "string" &&
-    STATUSES.includes(data.status as SessionStatus) &&
+    (data.status === null || STATUSES.includes(data.status as SessionStatus)) &&
     Array.isArray(data.menus)
   );
 }
 
 /**
- * 백엔드 응답을 화면이 쓰는 모양으로 바꾼다. 칸 이름은 그대로고 **status 하나만 다르다.**
+ * 백엔드 응답을 화면이 쓰는 모양으로 옮긴다. 칸 이름과 값은 그대로다.
  *
- * 백엔드는 오늘 세션이 없는 트럭도 `closed`로 준다. 그대로 쓰면 쉬는 날에도 "오늘 영업을 마쳤어요"가 뜬다.
- * 마감은 영업 중일 때만 되고(백엔드 sessions.service `close`), 오픈하면 `open_time`이 반드시 채워진다.
- * 그래서 **`closed`인데 `open_time`이 없으면 오늘 연 적이 없는 것**으로 보고 "오늘은 쉬어요"(null)로 바꾼다.
- * 백엔드에 세션이 없을 때 구분해서 달라고 요청해 둔 상태다. 반영되면 이 추측은 지운다.
- *
- * `open_time` · `close_time`은 사장님이 정한 예정 시각이 아니라 **오픈·마감을 누른 시각**이다.
- * 영업 중에는 `close_time`이 null이라 영업시간 줄과 "마감까지 N분"은 그려지지 않는다(화면이 둘 다 있을 때만 그린다).
+ * - `status`: 오늘 세션이 없거나 위치를 정하지 않았으면 백엔드가 null을 준다(CUSTOMER-2, 2026-12-10 확인).
+ *   화면은 null을 "오늘은 쉬어요"로 그린다. 전에는 백엔드가 이때도 `closed`를 줘서
+ *   "`closed`인데 `open_time`이 없으면 쉬는 날"로 추측해 바꿨는데, 이제 그 추측은 필요 없다
+ * - `open_time` · `close_time`: 사장님이 위치를 정할 때 함께 넣은 영업 예정 시각(LOCATION-4). 넣지 않았으면 null이다
+ * - `description`은 옮기지 않는다. 화면에 아직 쓰지 않는다
  */
 export function toSharedTruck(data: TruckDetailResponse): SharedTruck {
-  const neverOpenedToday = data.status === "closed" && data.open_time === null;
-
   return {
     id: data.id,
     name: data.name,
-    status: neverOpenedToday ? null : data.status,
+    status: data.status,
     location_label: data.location_label,
     open_time: data.open_time,
     close_time: data.close_time,
