@@ -65,9 +65,11 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 - **쿼리 함수는 지금의 목데이터 함수(`src/lib/mock/`)를 그대로 쓴다.** 연동하는 날 그 함수 안쪽만 바뀐다.
   위의 "API 호출 코드는 아직 쓰지 마라"와 충돌하지 않는다
 - 읽기는 `useQuery`, 저장·변경(오픈·마감·품절 토글·메뉴 추가 등)은 `useMutation`. 저장이 끝나면 그 데이터를 쓰는 쿼리를 새로 고친다
-- `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx`와 `app/nearby/layout.tsx` (2026-12-01).
+- `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx` · `app/nearby/layout.tsx` · `app/login/callback/layout.tsx` (2026-12-01, 콜백은 2026-12-10).
   전에는 루트 레이아웃에서 앱 전체를 감쌌는데, 그러면 React Query를 쓰지 않는 공유 페이지(`/t/:slug`)까지 그 코드를 내려받는다.
-  캐시는 브라우저에 하나뿐이라(`src/lib/query/QueryProvider.tsx`) 감싸는 곳이 둘이어도 같은 데이터를 본다.
+  캐시는 브라우저에 하나뿐이라(`src/lib/query/QueryProvider.tsx`) 감싸는 곳이 여럿이어도 같은 데이터를 본다.
+- 로그인 콜백(`features/auth/CallbackScreen.tsx`)은 화면에 들어오자마자 백엔드 로그인을 보내야 해서 `useMutation`의 `mutate`를 `useEffect`에서 한 번 부른다.
+  성공·실패 상태는 `useMutation`이 들고, `useEffect`는 보내는 시점만 정한다. 인증 code는 한 번만 쓸 수 있어 개발 모드의 두 번 실행을 `useRef`로 막는다
   React Query를 쓰는 새 구역을 만들면 그 구역의 레이아웃에서 `QueryProvider`로 감싼다
 - 화면 여러 곳이 같이 쓰는 쿼리는 키와 불러오는 함수를 한 쌍으로 묶어 둔다 — `src/lib/query/owner.ts`의 `todaySessionQuery` · `myFoodTruckQuery`.
   화면은 `useQuery(todaySessionQuery)`로 쓴다
