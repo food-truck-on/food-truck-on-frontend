@@ -60,7 +60,7 @@
  * docs/design-system.md "예외 — 변경 금지" 항목. 이 두 규칙 말고는 hex를 쓰지 마라.
  */
 .kakao {
-  color: #1a1a1a; /* 카카오 규정: 노랑 위 검정 글자 */
+  color: var(--text-default); /* 카카오 규정: 노랑 위 검정 글자. 값이 같은 토큰(#1a1a1a)을 쓴다 */
   background: #fee500; /* 카카오 규정색 */
 }
 

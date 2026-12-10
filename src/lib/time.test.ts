@@ -54,6 +54,21 @@ describe("minutesUntilClose", () => {
     it("새벽 마감이 지났으면 null", () => {
       expect(minutesUntilClose(kst("03:00"), "18:00", "02:00")).toBeNull();
     });
+
+    it("오픈 시각보다 일찍 열었으면 그때부터 새벽 마감까지 센다", () => {
+      expect(minutesUntilClose(kst("17:30"), "18:00", "02:00")).toBe(510);
+    });
+  });
+
+  describe("영업시간 밖 — 마감과 오픈 중 가까운 쪽으로 본다 (오전 10시 ~ 오후 6시)", () => {
+    it("마감을 안 누른 채 자정을 넘기면 null — 다음 날 마감까지 세지 않는다", () => {
+      expect(minutesUntilClose(kst("00:30"), "10:00", "18:00")).toBeNull();
+      expect(minutesUntilClose(kst("23:00"), "10:00", "18:00")).toBeNull();
+    });
+
+    it("오픈 시각보다 일찍 열었으면 마감까지 센다", () => {
+      expect(minutesUntilClose(kst("09:30"), "10:00", "18:00")).toBe(510);
+    });
   });
 });
 
