@@ -1,13 +1,13 @@
 ---
 name: pr-merge
-description: 현재 기능 브랜치를 push하고 main 대상 PR을 만든 뒤 머지하고, 로컬 main을 최신으로 맞춘다. 사용자가 /pr-merge 하거나 "PR 올리고 머지해줘"라고 할 때 쓴다.
+description: 현재 작업 브랜치를 push하고 main 대상 PR을 만든 뒤 머지하고, 로컬 main을 최신으로 맞춘다. 사용자가 /pr-merge 하거나 "PR 올리고 머지해줘"라고 할 때 쓴다.
 argument-hint: "[--no-merge: PR만 만들고 머지는 하지 않음]"
 allowed-tools: Bash(git *), Bash(gh *), Bash(npm run lint), Bash(npm run build), Bash(npm run typecheck), Bash(npm test), Read, Grep, Glob
 ---
 
 # /pr-merge — PR 만들고 main으로 머지
 
-CLAUDE.md 7번: 기능은 브랜치에서 만들고, **main에는 PR을 거쳐서만** 들어간다.
+CLAUDE.md 7번: 모든 변경(코드·문서·설정)은 브랜치에서 만들고, **main에는 PR을 거쳐서만** 들어간다.
 원격: `origin` = `food-truck-on/food-truck-on-frontend`, 기본 브랜치 `main`.
 
 ## 1단계 — 전제 확인
@@ -19,7 +19,7 @@ git fetch origin
 git log --oneline origin/main..HEAD
 ```
 
-- 현재 브랜치가 `main`이면 **멈춘다.** "기능 브랜치에서 실행하라"고 알린다.
+- 현재 브랜치가 `main`이면 **멈춘다.** "작업 브랜치에서 실행하라"고 알린다.
 - 커밋 안 된 변경이 있으면 멈추고 /commit을 먼저 하라고 알린다.
 - `origin/main..HEAD`에 커밋이 없으면 올릴 게 없다고 알리고 끝낸다.
 - main이 앞서 있으면(`git log --oneline HEAD..origin/main`에 커밋이 있으면) `git merge origin/main`으로 먼저 맞춘다. 충돌이 나면 멈추고 충돌 파일을 보고한다.

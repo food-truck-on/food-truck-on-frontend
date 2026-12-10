@@ -82,6 +82,14 @@ src/
 - 야외 햇빛 아래에서 쓰는 앱이라 **텍스트 대비 4.5:1**, **터치 영역 44px**을 지킵니다. 상태는 색만으로 표현하지 않습니다.
 - 최소 지원 폭 360px.
 
+## 작업 규칙
+
+- **변경이 생기면 반드시 브랜치부터 팝니다.** 기능 구현뿐 아니라 문서 · 설정 수정도 같습니다.
+- 브랜치 이름은 `<type>/<짧은-영문-설명>` — 예: `feat/nearby-filter`, `fix/login-flash`, `docs/branch-rule`
+- main에는 직접 커밋 · push하지 않고, PR을 거쳐 merge commit으로 머지합니다.
+- 커밋 메시지는 `<type>: <무엇을> — <왜>` (type: `feat` `fix` `refactor` `docs` `chore` `style` `test`)
+- Claude Code로 작업할 때는 훅이 main에서의 파일 수정 · 커밋 · push를 막습니다. 자세한 내용은 [`CLAUDE.md`](CLAUDE.md).
+
 ## 문서
 
 | 문서 | 내용 |
