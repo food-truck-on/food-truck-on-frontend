@@ -1,7 +1,8 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button/Button";
 import { useToast } from "@/components/Toast/Toast";
 import { getSignedInAccount, saveSession } from "@/lib/auth/session";
@@ -28,40 +29,46 @@ type Props = {
 export function CallbackScreen({ provider, code, error }: Props) {
   const router = useRouter();
   const toast = useToast();
-  const [failed, setFailed] = useState(false);
+  const name = provider ? PROVIDER_NAME[provider] : "소셜";
+  const cancelled = error === "access_denied";
+  const invalid = !provider || (!code && !cancelled) || (error !== null && !cancelled);
+
+  /*
+   * 백엔드 로그인은 저장(변경)이라 useMutation으로 보낸다(frontend.md "데이터 불러오기").
+   * 성공·실패 상태는 여기서 들고, 아래 useEffect는 화면에 들어온 순간 한 번 보내는 일만 한다.
+   */
+  const login = useMutation({
+    mutationFn: (input: { provider: SocialProvider; code: string }) =>
+      socialLogin(input.provider, input.code),
+    // 인증 code는 한 번 쓰면 버려진다. 다시 보내도 실패하므로 재시도하지 않는다
+    retry: false,
+    onSuccess: (result, input) => {
+      saveSession(result, input.provider);
+      /*
+       * 누구로 들어왔는지 알린다. 카카오·구글 계정이 여럿인 사장님이 다른 계정으로 들어왔으면
+       * 여기서 바로 안다. 토스트는 루트 레이아웃에 있어서 홈으로 넘어가도 남는다.
+       * 저장소가 막혀 세션을 못 읽으면 이름 없이 알린다.
+       */
+      const account = getSignedInAccount();
+      const via = PROVIDER_NAME[input.provider];
+      toast(account ? `${account.displayName}, ${via}로 로그인했어요` : `${via}로 로그인했어요`);
+      // 뒤로가기로 이 화면에 다시 오지 않게 기록을 바꿔 넣는다
+      router.replace("/owner");
+    },
+  });
+  const { mutate } = login;
+
   /*
    * 개발 모드(StrictMode)는 effect를 두 번 실행한다. 실제 인증 code는 한 번 쓰면 버려져서
    * 두 번 보내면 두 번째가 실패한다. 한 번만 보내게 막는다.
    */
   const sent = useRef(false);
 
-  const name = provider ? PROVIDER_NAME[provider] : "소셜";
-  const cancelled = error === "access_denied";
-  const invalid = !provider || (!code && !cancelled) || (error !== null && !cancelled);
-
   useEffect(() => {
     if (sent.current || !provider || !code || error) return;
     sent.current = true;
-
-    socialLogin(provider, code)
-      .then((result) => {
-        saveSession(result, provider);
-        /*
-         * 누구로 들어왔는지 알린다. 카카오·구글 계정이 여럿인 사장님이 다른 계정으로 들어왔으면
-         * 여기서 바로 안다. 토스트는 루트 레이아웃에 있어서 홈으로 넘어가도 남는다.
-         * 저장소가 막혀 세션을 못 읽으면 이름 없이 알린다.
-         */
-        const account = getSignedInAccount();
-        toast(
-          account
-            ? `${account.displayName}, ${name}로 로그인했어요`
-            : `${name}로 로그인했어요`,
-        );
-        // 뒤로가기로 이 화면에 다시 오지 않게 기록을 바꿔 넣는다
-        router.replace("/owner");
-      })
-      .catch(() => setFailed(true));
-  }, [provider, code, error, router, toast, name]);
+    mutate({ provider, code });
+  }, [provider, code, error, mutate]);
 
   if (cancelled) {
     return (
@@ -73,7 +80,7 @@ export function CallbackScreen({ provider, code, error }: Props) {
     );
   }
 
-  if (failed || invalid) {
+  if (login.isError || invalid) {
     return (
       <Message
         alert
