@@ -35,7 +35,12 @@ npm run start       # 빌드 결과 실행
 npm run lint        # ESLint. 작업 완료 보고 전에 반드시 통과시킨다
 npm run typecheck   # 타입 검사만 (next typegen + tsc, 빌드 없이)
 npm test            # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
+npm run cf:check    # Cloudflare 배포 점검 — OpenNext 빌드 후 업로드 없이 wrangler 설정·번들만 확인
 ```
+
+- Cloudflare 배포는 Workers Builds(깃 연동)가 한다. 설정은 `wrangler.jsonc` · `open-next.config.ts`.
+  Worker 이름 `food-truck-on-frontend`와 `WORKER_SELF_REFERENCE` 바인딩의 service는 반드시 같아야 한다.
+- `@opennextjs/cloudflare`는 Next `16.4.5` 이상(또는 15.5.29 이상 16 미만)만 지원한다. Next를 올리거나 내릴 때 확인한다.
 
 ## 4. 스킬
 
