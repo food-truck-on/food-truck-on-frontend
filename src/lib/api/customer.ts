@@ -11,7 +11,7 @@ import type { SessionStatus, SharedTruck } from "./types";
  * 브라우저 호출 차단(CORS)과 로그인 없이도 부를 수 있다. 사장님 화면은 둘 다 풀려야 해서 아직 목데이터다.
  *
  * 주소는 코드에 박지 않는다. 환경 변수 `API_BASE_URL`로 받는다(lib/site.ts와 같은 이유).
- *   API_BASE_URL=https://food-truck-on-backend.onrender.com
+ *   API_BASE_URL=https://food-truck-on-backend-production.up.railway.app
  * `NEXT_PUBLIC_`을 붙이지 않았다. 서버만 쓰는 값이라 브라우저 번들에 넣을 이유가 없다.
  * 사장님 화면을 붙일 때는 브라우저가 직접 불러야 하므로 그때 공개용 변수를 따로 정한다.
  */
@@ -60,7 +60,7 @@ export function isUnreachableError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
 }
 
-/** 6-2 응답. `CustomerFoodTruckDetailDto` (https://food-truck-on-backend.onrender.com/api/docs) */
+/** 6-2 응답. `CustomerFoodTruckDetailDto` (https://food-truck-on-backend-production.up.railway.app/api/docs) */
 export type TruckDetailResponse = {
   id: number;
   name: string;
