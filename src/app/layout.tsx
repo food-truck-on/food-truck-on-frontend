@@ -1,28 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import { Jua } from "next/font/google";
 import { ToastProvider } from "@/components/Toast/Toast";
-import { QueryProvider } from "@/lib/query/QueryProvider";
 import { siteName, siteUrl } from "@/lib/site";
+/*
+ * 프리텐다드 "다이나믹 서브셋" 스타일시트. next/font의 구글 폰트 목록에 없어서 패키지(pretendard)에서 가져온다.
+ * - 한글을 92조각으로 나눠 두고 **화면에 실제로 나온 글자가 든 조각만** 내려받는다.
+ *   서체 파일 하나를 통째로 받으면 2MB인데, 손님은 링크를 눌러 바로 봐야 한다
+ * - 가변 서체라 굵기 400·500·600을 파일 하나로 쓴다
+ * - 버전은 package.json에 못 박았다(1.3.9). 올릴 때는 거기만 바꾼다
+ *
+ * **우리 주소에서 내보낸다(2026-12-01).** 전에는 <head>의 <link>로 CDN(jsdelivr)에서 불러왔다.
+ * 그 스타일시트는 받을 때까지 첫 화면을 막는데, 다른 서버라 연결을 새로 맺어야 했다(주소 찾기 + 보안 연결).
+ * 모바일 데이터로 공유 링크를 처음 여는 손님에게 가장 비싼 구간이다. 지금은 앱의 CSS에 같이 묶여 연결이 하나 준다.
+ * CDN이 느리거나 막혀도 영향이 없다. 서체 조각 파일(woff2)도 빌드할 때 우리 쪽으로 복사된다.
+ */
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
 /*
  * 서체는 둘이다(2026-11-15, styles/tokens.css "타이포그래피").
  *   제목용  주아체(Jua)   — next/font로 불러온다. Regular 한 가지 굵기뿐이다
- *   본문용  프리텐다드     — 아래 <head>의 <link>로 불러온다
+ *   본문용  프리텐다드     — 위의 import로 불러온다
  * 굵기는 토큰(--font-body-strong 등)에 들어 있다. font-weight를 직접 쓰지 마라.
  */
-
-/*
- * 프리텐다드는 next/font의 구글 폰트 목록에 없다. 그래서 프리텐다드가 공식으로 안내하는
- * "다이나믹 서브셋" 스타일시트를 CDN에서 불러온다.
- * - 한글을 92조각으로 나눠 두고 **화면에 실제로 나온 글자가 든 조각만** 내려받는다.
- *   서체 파일 하나를 통째로 받으면 2MB인데, 손님은 링크를 눌러 바로 봐야 한다
- * - 가변 서체라 굵기 400·500·600을 파일 하나로 쓴다
- * - 버전을 주소에 못 박았다. 올릴 때는 주소의 v1.3.9만 바꾼다
- * - CDN이 막히면 tokens.css의 대체 서체(기기 기본 한글 서체)로 보인다. 화면은 깨지지 않는다
- */
-const PRETENDARD_CSS =
-  "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
 
 const jua = Jua({
   variable: "--font-jua",
@@ -62,18 +62,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
    */
   return (
     <html lang="ko" className={jua.variable} suppressHydrationWarning>
-      <head>
-        {/* 서체 조각을 받을 서버와 미리 연결해 둔다. 첫 글자가 뜨는 시간이 줄어든다 */}
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={PRETENDARD_CSS} />
-      </head>
       <body suppressHydrationWarning>
         <div className="app-shell">
-          {/* 화면이 불러온 데이터를 화면끼리 나눠 쓰게 앱 전체를 감싼다(frontend.md "데이터 불러오기") */}
-          <QueryProvider>
-            {/* 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다 */}
-            <ToastProvider>{children}</ToastProvider>
-          </QueryProvider>
+          {/*
+           * 어느 화면에서든 useToast()로 토스트를 띄울 수 있게 앱 전체를 감싼다.
+           * React Query 캐시는 여기서 감싸지 않는다 — 데이터를 불러오는 구역(owner · nearby)의 레이아웃이 감싼다.
+           * 공유 페이지(/t/:slug)가 쓰지 않는 코드를 내려받지 않게 하려는 것이다(lib/query/QueryProvider.tsx)
+           */}
+          <ToastProvider>{children}</ToastProvider>
         </div>
       </body>
     </html>

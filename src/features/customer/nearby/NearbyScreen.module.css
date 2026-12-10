@@ -129,10 +129,7 @@
   width: 100%;
   max-height: 30dvh;
 
-  background: var(--border-default);
   border-radius: var(--space-4);
-
-  animation: pulse 1.2s ease-in-out infinite;
 }
 
 /* ---------------------------------------------------------------
@@ -255,40 +252,7 @@
   transform: rotate(45deg);
 }
 
-/* ---------------------------------------------------------------
- * 에러 · 빈 상태
- * --------------------------------------------------------------- */
-
-.message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-
-  padding: var(--space-6) var(--space-4);
-
-  text-align: center;
-  word-break: keep-all;
-
-  background: var(--bg-page);
-  border-radius: var(--space-3);
-}
-
-.messageIcon {
-  font: var(--font-display);
-}
-
-.messageTitle {
-  font: var(--font-subtitle);
-  color: var(--text-default);
-}
-
-.messageDesc {
-  margin-bottom: var(--space-2);
-
-  font: var(--font-body);
-  color: var(--text-secondary);
-}
+/* 에러 · 빈 상태는 components/StateMessage(card)가 그린다 */
 
 /* ---------------------------------------------------------------
  * 위치 권한 요청 화면 — 디자인 없음. 시작 화면처럼 위에 설명, 엄지 닿는 아래에 버튼
@@ -346,7 +310,7 @@
 }
 
 /* ---------------------------------------------------------------
- * 스켈레톤 — 새 색 없이 --border-default로 그린다
+ * 스켈레톤 — 크기만 정한다. 바탕과 깜빡임은 components/Skeleton의 bone이 맡는다
  * --------------------------------------------------------------- */
 
 .skeletonRow {
@@ -371,8 +335,6 @@
 .skeletonLine,
 .skeletonLineWide {
   display: block;
-  background: var(--border-default);
-  animation: pulse 1.2s ease-in-out infinite;
 }
 
 .skeletonIcon {
@@ -392,19 +354,4 @@
   width: 80%;
   height: var(--font-caption-line);
   border-radius: var(--space-1);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mapSkeleton,
-  .skeletonIcon,
-  .skeletonLine,
-  .skeletonLineWide {
-    animation: none;
-  }
 }

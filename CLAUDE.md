@@ -24,4 +24,6 @@ React 웹을 네이티브 웹뷰로 감싼 앱. 장기 목표는 앱인토스 �
 npm run dev     # 로컬 개발 서버
 npm run build   # 프로덕션 빌드
 npm run lint    # 린트. 작업 완료 보고 전에 반드시 실행한다
+npm test        # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
+npm run typecheck   # 타입 검사만 (빌드 없이)
 ```

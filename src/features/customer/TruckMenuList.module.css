@@ -1,0 +1,19 @@
+/* 손님이 보는 오늘의 메뉴 목록. 공유 페이지와 주변 트럭 시트가 같이 쓴다(TruckMenuList) */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 메뉴가 아직 없을 때. 흰 면 위라 --bg-page로 한 겹 구분한다 */
+.empty {
+  padding: var(--space-5) var(--space-4);
+
+  font: var(--font-body);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}

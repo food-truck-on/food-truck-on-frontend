@@ -21,10 +21,7 @@
   height: 100%;
 }
 
-.skeleton {
-  background: var(--border-default);
-  animation: pulse 1.2s ease-in-out infinite;
-}
+/* .skeleton의 바탕과 깜빡임은 components/Skeleton의 bone이 맡는다 */
 
 .fallback {
   display: flex;
@@ -177,16 +174,4 @@
 
 .legendPreparing {
   border: 2px solid var(--text-muted);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
-  }
 }

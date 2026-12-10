@@ -108,6 +108,9 @@ export type Menu = {
   is_active: boolean;
 };
 
+/** 4-2. POST /api/v1/food-trucks/:foodTruckId/menus — 메뉴 추가 요청 본문 */
+export type NewMenu = Pick<Menu, "name" | "price">;
+
 /**
  * 5-1. GET /api/v1/food-trucks/:foodTruckId/sessions/today — 오늘 세션 조회
  *

@@ -1,11 +1,7 @@
+import type { ImportYesterdayResult, Menu, NewMenu } from "@/lib/api/types";
+import { todayKst } from "@/lib/time";
 import { mockFetch } from "./mockFetch";
 import { syncSessionMenus } from "./sessions";
-import type { ImportYesterdayResult, Menu } from "./types";
-
-/** 오늘 날짜(KST)를 "2026-09-17" 모양으로. 서버가 sold_out_date에 넣는 값과 같은 모양이다 */
-function todayKst(): string {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-}
 
 /**
  * 목데이터 원본 — **오늘 팔 메뉴**다. 아무것도 정하지 않은 하루는 비어 있다(2026-11-11).
@@ -45,9 +41,6 @@ const yesterdayMenus: ImportYesterdayResult["menus"] = [
 export function getMenus(): Promise<Menu[]> {
   return mockFetch(menus, []);
 }
-
-/** 4-2 요청 본문 */
-export type NewMenu = Pick<Menu, "name" | "price">;
 
 /**
  * 4-2. POST /api/v1/food-trucks/:foodTruckId/menus 자리.

@@ -1,0 +1,41 @@
+# 올릴 때마다 린트 · 타입 검사 · 테스트 · 빌드를 돌린다(2026-12-01).
+# 로컬에서 "작업 완료 보고 전에 반드시 실행"하는 것과 같은 명령이다(CLAUDE.md "명령어").
+#
+# 환경 변수를 넣지 않는다. 없으면 전부 목데이터로 빌드된다(lib/api/customer.ts).
+# 실제 백엔드 주소나 카카오 키가 없어도 통과해야 한다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 같은 브랜치에 새 커밋이 올라오면 앞선 실행은 멈춘다
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: 테스트
+        run: npm test
+
+      - name: 빌드
+        run: npm run build

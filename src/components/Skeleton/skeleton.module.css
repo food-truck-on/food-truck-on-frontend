@@ -1,0 +1,31 @@
+/*
+ * 스켈레톤의 바탕 — 회색 면이 천천히 깜빡인다. 새 색을 만들지 않고 --border-default로 그린다.
+ *
+ * 전에는 화면 8곳의 CSS에 같은 세 덩어리(바탕색 · 깜빡임 · "움직임 줄이기" 대응)가 따로 있었다
+ * (2026-12-01에 한 곳으로 모음). 화면마다 다른 것은 막대의 크기와 모서리뿐이라 그것만 각 화면에 남겼다.
+ *
+ * 쓰는 법 — TSX에서 화면의 크기 클래스와 **함께** 붙인다.
+ *   import skeleton from "@/components/Skeleton/skeleton.module.css";
+ *   <span className={`${styles.skeletonLine} ${skeleton.bone}`} />
+ *
+ * CSS에서 `composes: bone from "…"`로 가져다 붙이지 마라. 이 빌드(Next 16.3 · Turbopack)에서는
+ * 다른 파일의 클래스를 composes해도 요소에 붙지 않는다 — 빌드는 통과하는데 스켈레톤이 안 보인다(2026-12-01 확인).
+ */
+.bone {
+  background: var(--border-default);
+
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 깜빡이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}

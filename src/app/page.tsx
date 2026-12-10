@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/Button/Button";
 import styles from "@/features/auth/auth.module.css";
 
 /**
@@ -24,12 +25,13 @@ export default function StartPage() {
       </section>
 
       <div className={styles.actions}>
-        <Link className={styles.primaryLink} href="/login">
+        {/* 다른 화면으로 가는 것이라 버튼 모양의 링크다(Button의 href) */}
+        <Button block href="/login">
           사장님으로 시작하기
-        </Link>
-        <Link className={styles.secondaryLink} href="/nearby">
+        </Button>
+        <Button block variant="secondary" href="/nearby">
           손님으로 둘러보기
-        </Link>
+        </Button>
         <p className={styles.caption}>
           손님은 로그인 없이 볼 수 있어요. 사장님이 보낸 링크로도 바로 열려요
         </p>

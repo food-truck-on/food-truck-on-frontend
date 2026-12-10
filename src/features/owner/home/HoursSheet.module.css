@@ -91,10 +91,17 @@
   color: var(--brand-primary-text);
 }
 
-.option:focus-visible,
-.optionSelected:focus-visible {
+/*
+ * 키보드 포커스는 줄(.scroller) 하나에 선다(TimeWheel.tsx). 포커스 링은 줄을 담은 칸(.column)에 그린다 —
+ * 줄에 직접 그리면 위아래 흐림(.fade*)이 링을 덮는다.
+ */
+.scroller:focus-visible {
+  outline: none;
+}
+
+.column:has(.scroller:focus-visible) {
   outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
+  border-radius: var(--space-1);
 }
 
 .band,

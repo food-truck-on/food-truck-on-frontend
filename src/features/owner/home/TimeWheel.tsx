@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import styles from "./HoursSheet.module.css";
 
 type Meridiem = "am" | "pm";
@@ -84,7 +84,12 @@ type ColumnProps<T> = {
  *
  * 스크롤이 칸 단위로 딱 멈추는 건 CSS scroll-snap이 맡는다. 위아래에 한 칸씩 여백을 둬서
  * i번째 값이 가운데 올 때 scrollTop이 정확히 "i × 한 칸 높이"가 된다.
- * 값마다 버튼이라 키보드(Tab → Enter)로도 고를 수 있다.
+ *
+ * **키보드로는 "고르는 목록"(listbox)이다(2026-12-01).** 줄마다 Tab이 한 번 서고, 위아래 방향키로 값을 바꾼다.
+ * 전에는 값 하나하나가 따로 포커스를 받는 버튼이라 휠 두 개를 지나려면 Tab을 예순 번 눌러야 했고,
+ * 스크린리더는 "오후, 눌림 버튼"으로 읽어 여러 값 중 하나를 고르는 자리라는 것을 알 수 없었다.
+ * 지금은 줄이 목록(listbox), 값이 그 안의 항목(option)이고 고른 값을 aria-selected로 알린다.
+ * 실제 스크린리더(VoiceOver · TalkBack)로 읽히는 문장은 아직 확인하지 못했다.
  */
 function WheelColumn<T extends string | number>({
   label,
@@ -93,6 +98,8 @@ function WheelColumn<T extends string | number>({
   onChange,
 }: ColumnProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
+  /** 값마다 붙이는 id의 앞머리. 줄(listbox)이 지금 고른 값을 aria-activedescendant로 가리킨다 */
+  const id = useId();
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const index = Math.max(
     0,
@@ -131,6 +138,26 @@ function WheelColumn<T extends string | number>({
     onChange(options[i].value);
   }
 
+  /** 위아래 방향키로 한 칸씩, Home · End로 처음 · 끝으로 */
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const last = options.length - 1;
+    const next =
+      event.key === "ArrowDown"
+        ? Math.min(last, index + 1)
+        : event.key === "ArrowUp"
+          ? Math.max(0, index - 1)
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+
+    // 방향키가 창 전체를 스크롤하지 않게 막는다
+    event.preventDefault();
+    if (next !== index) pick(next);
+  }
+
   return (
     <div className={styles.column}>
       {/* 가운데 선택 띠와 위아래 흐림. 누르기를 가로막지 않게 pointer-events를 끈다 */}
@@ -138,15 +165,22 @@ function WheelColumn<T extends string | number>({
       <div
         ref={ref}
         className={styles.scroller}
-        role="group"
+        role="listbox"
         aria-label={label}
+        aria-activedescendant={`${id}-${index}`}
+        tabIndex={0}
         onScroll={handleScroll}
+        onKeyDown={handleKeyDown}
       >
         {options.map((option, i) => (
           <button
             key={option.label}
+            id={`${id}-${i}`}
             type="button"
-            aria-pressed={i === index}
+            role="option"
+            aria-selected={i === index}
+            // 키보드 포커스는 줄(listbox)에 하나만 선다. 값마다 서면 Tab을 서른 번 눌러야 지나간다
+            tabIndex={-1}
             className={i === index ? styles.optionSelected : styles.option}
             onClick={() => pick(i)}
           >

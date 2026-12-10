@@ -1,0 +1,69 @@
+/*
+ * 에러 · 빈 상태 안내. 전에는 화면 7곳의 CSS에 같은 묶음(.message · .messageTitle · .messageDesc)이
+ * 따로 있었다(2026-12-01에 한 곳으로 모음). 모양은 그대로다 — 화면마다 달랐던 것은 둘레 여백뿐이라
+ * 그것만 variant로 남겼다.
+ */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* 화면의 본문 자리를 통째로 차지할 때 (사장님 홈 · 메뉴 정하기 · 가게 등록 · 공유 페이지) */
+.page {
+  padding: var(--space-7) var(--space-4);
+}
+
+/* 섹션 안의 목록 자리에 놓일 때 (위치 정하기의 "자주 가는 장소") */
+.section {
+  padding: var(--space-5) var(--space-4);
+}
+
+/* 흰 면 위에서 한 덩어리로 보여야 할 때 (주변 트럭 목록 자리) */
+.card {
+  padding: var(--space-6) var(--space-4);
+
+  background: var(--bg-page);
+  border-radius: var(--space-3);
+}
+
+/* 창 안의 좁은 자리 (트럭 상세 시트의 메뉴 자리). 제목 없이 설명과 버튼만 둔다 */
+.inline {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+/* 남는 세로 공간을 다 차지하고 가운데에 선다. 화면에 이 안내 하나뿐일 때 (공유 페이지) */
+.fill {
+  flex: 1;
+  justify-content: center;
+}
+
+.icon {
+  font: var(--font-display);
+}
+
+.title {
+  font: var(--font-subtitle);
+  color: var(--text-default);
+}
+
+.description {
+  margin-bottom: var(--space-3);
+
+  font: var(--font-body);
+  color: var(--text-secondary);
+}
+
+.card .description {
+  margin-bottom: var(--space-2);
+}
+
+/* 설명과 버튼 사이는 gap이 띄운다 */
+.inline .description {
+  margin-bottom: 0;
+}
