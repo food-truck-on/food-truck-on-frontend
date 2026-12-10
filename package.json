@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/build.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "cf:check": "wrangler deploy --dry-run"
+    "cf:check": "opennextjs-cloudflare build && wrangler deploy --dry-run"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
