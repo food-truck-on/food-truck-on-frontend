@@ -11,6 +11,7 @@ function response(overrides: Partial<TruckDetailResponse> = {}): TruckDetailResp
   return {
     id: 7,
     name: "타코야끼 달인",
+    description: null,
     status: "open",
     location_label: "홍대입구역 3번 출구 앞",
     open_time: "16:00",
@@ -31,12 +32,15 @@ describe("toSharedTruck", () => {
     );
   });
 
-  it("closed인데 오픈한 적이 없으면 '오늘은 쉬어요'(null)로 본다", () => {
-    // 백엔드는 오늘 세션이 없는 트럭도 closed로 준다. 그대로 쓰면 쉬는 날에 "오늘 영업을 마쳤어요"가 뜬다
-    expect(toSharedTruck(response({ status: "closed", open_time: null })).status).toBeNull();
+  it("오늘 세션이 없으면(null) 그대로 '오늘은 쉬어요'다", () => {
+    const truck = toSharedTruck(
+      response({ status: null, location_label: null, open_time: null, latitude: null, longitude: null }),
+    );
+    expect(truck.status).toBeNull();
   });
 
-  it("closed이고 오픈한 적이 있으면 영업 종료다", () => {
+  it("closed는 시간과 관계없이 영업 종료다 — 쉬는 날로 추측하지 않는다", () => {
+    expect(toSharedTruck(response({ status: "closed", open_time: null })).status).toBe("closed");
     expect(toSharedTruck(response({ status: "closed", open_time: "10:00" })).status).toBe("closed");
   });
 
@@ -79,6 +83,17 @@ describe("fetchSharedTruck — 부르면 안 되는 슬러그", () => {
     const error = await fetchSharedTruck("some-truck").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(isUnreachableError(error)).toBe(false);
+  });
+
+  it("status가 null인 응답(오늘 쉬는 트럭)도 받아들인다", async () => {
+    const body = JSON.stringify(
+      response({ status: null, location_label: null, open_time: null, latitude: null, longitude: null }),
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+
+    const truck = await fetchSharedTruck("some-truck");
+    expect(truck?.status).toBeNull();
+    expect(truck?.name).toBe("타코야끼 달인");
   });
 
   it("모양이 다른 응답은 그리지 않고 오류로 본다", async () => {
