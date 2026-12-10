@@ -1,5 +1,5 @@
 import { mockFetch } from "./mockFetch";
-import type { LocationFavoriteResult, SavedLocation } from "./types";
+import type { LocationFavoriteResult, SavedLocation } from "@/lib/api/types";
 
 /**
  * 목데이터 원본. 지도가 첫 장소를 가운데에 두므로 홍대입구역 둘레의 실제 지명으로 잡았다(2026-11-24).

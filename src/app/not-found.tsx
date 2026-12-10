@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Button } from "@/components/Button/Button";
 import styles from "@/features/auth/auth.module.css";
 
 /**
@@ -17,9 +17,9 @@ export default function NotFound() {
       </section>
 
       <div className={styles.actions}>
-        <Link className={styles.primaryLink} href="/">
+        <Button block href="/">
           처음 화면으로 가기
-        </Link>
+        </Button>
       </div>
     </main>
   );

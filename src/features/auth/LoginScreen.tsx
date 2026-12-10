@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { authorizeUrl, PROVIDER_NAME } from "@/lib/auth/social";
-import type { SocialProvider } from "@/lib/mock/types";
+import type { SocialProvider } from "@/lib/api/types";
 import styles from "./auth.module.css";
 
 /**

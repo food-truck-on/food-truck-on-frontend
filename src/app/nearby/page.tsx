@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { NearbyScreen } from "@/features/customer/nearby/NearbyScreen";
-import { siteName } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `내 주변 푸드트럭 · ${siteName}`,
+  // 뒤에 " · 오늘 어디서 팔아요"가 붙는다(app/layout.tsx의 title.template)
+  title: "내 주변 푸드트럭",
 };
 
 /*

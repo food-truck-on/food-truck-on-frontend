@@ -4,6 +4,14 @@
  * 시각은 명세대로 "16:00" 같은 24시간제 글자로 오간다(6-1 · 6-2).
  */
 
+/**
+ * 오늘 날짜(한국 시각)를 "2026-09-20" 모양으로. 서버가 세션의 `date`와 품절의 `sold_out_date`에 넣는 값과 같은 모양이다.
+ * 기기 시간대와 무관하다 — 해외에서 열어도 한국 날짜가 나온다.
+ */
+export function todayKst(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
+
 /** "16:00" → "오후 4시", "16:30" → "오후 4시 30분" */
 export function formatTime(value: string): string {
   const [hour, minute] = value.split(":").map(Number);

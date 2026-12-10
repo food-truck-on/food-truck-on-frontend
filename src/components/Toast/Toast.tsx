@@ -12,8 +12,26 @@ import {
 import { Icon } from "@/components/Icon/Icon";
 import styles from "./Toast.module.css";
 
-/** 토스트가 떠 있는 시간(ms). 한 문장을 읽기에 충분하고 다음 동작을 막지 않는 길이 */
-const DURATION = 2500;
+/*
+ * 토스트가 떠 있는 시간(ms). **글자 수에 맞춘다(2026-12-01).**
+ *
+ * 전에는 길이와 상관없이 2.5초였다. "링크를 복사했어요"는 충분한데, 실패 안내는 두 문장이다
+ * ("위치 권한이 꺼져 있어요. 휴대폰 설정에서 권한을 켜거나 자주 가는 장소에서 골라 주세요" — 47자).
+ * 다음에 할 일이 그 문장 안에만 있는데 야외에서 2.5초에 읽히지 않는다.
+ *
+ *   짧은 문장  2.5초 그대로 (MIN)
+ *   긴 문장    1.5초 + 글자당 0.08초. 47자면 5.3초
+ *   상한       7초 (MAX). 그보다 길게 떠 있으면 다음 동작을 가린다
+ */
+const MIN_DURATION = 2500;
+const MAX_DURATION = 7000;
+const BASE_DURATION = 1500;
+const DURATION_PER_CHAR = 80;
+
+function durationFor(message: string): number {
+  const byLength = BASE_DURATION + [...message].length * DURATION_PER_CHAR;
+  return Math.min(MAX_DURATION, Math.max(MIN_DURATION, byLength));
+}
 
 /**
  * 토스트의 종류. 색으로만 가르지 않고 아이콘 모양으로 가른다.
@@ -45,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     clearTimeout(timer.current);
     nextId.current += 1;
     setToast({ id: nextId.current, message, tone });
-    timer.current = setTimeout(() => setToast(null), DURATION);
+    timer.current = setTimeout(() => setToast(null), durationFor(message));
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);

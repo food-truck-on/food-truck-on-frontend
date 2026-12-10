@@ -29,12 +29,15 @@
 ## 3. 명령어
 
 ```
-npm run dev          # 로컬 개발 서버 (/dev/* 화면은 여기서만 열린다)
-npm run build        # 프로덕션 빌드
-npm run start        # 빌드 결과 실행
-npm run lint         # ESLint. 작업 완료 보고 전에 반드시 통과시킨다
-npx tsc --noEmit     # 타입 검사
+npm run dev         # 로컬 개발 서버 (/dev/* 화면은 여기서만 열린다)
+npm run build       # 프로덕션 빌드
+npm run start       # 빌드 결과 실행
+npm run lint        # ESLint. 작업 완료 보고 전에 반드시 통과시킨다
+npm run typecheck   # 타입 검사만 (next typegen + tsc, 빌드 없이)
+npm test            # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
 ```
+
+- CI(`.github/workflows/ci.yml`)가 PR마다 검사를 돌린다.
 
 - Cloudflare 배포 명령은 아직 정하지 않았다. 배포 설정 파일이 생기면 여기에 적는다.
 

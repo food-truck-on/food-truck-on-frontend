@@ -1,5 +1,6 @@
-import { ApiError, mockFetch } from "./mockFetch";
-import type { SocialLoginResult, SocialProvider } from "./types";
+import { isUnauthorizedError } from "@/lib/api/error";
+import { mockFetch } from "./mockFetch";
+import type { SocialLoginResult, SocialProvider } from "@/lib/api/types";
 
 /**
  * 목 로그인의 닉네임. 실제로는 카카오·구글 프로필 이름이 온다(가게 이름이 아니다 — 화면이 뒤에 "님"을 붙인다).
@@ -52,5 +53,5 @@ export function logout(): Promise<void> {
  * 명세의 공통 에러 응답이 401에 `UNAUTHORIZED`를 쓴다.
  */
 export function isAlreadySignedOutError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === "UNAUTHORIZED";
+  return isUnauthorizedError(error);
 }

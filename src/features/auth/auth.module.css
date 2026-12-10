@@ -56,51 +56,7 @@
   word-break: keep-all;
 }
 
-/*
- * 사장님으로 시작하기 — 다른 화면으로 가는 링크라 <a>다.
- * Button은 <button>이라 쓸 수 없어서 primary 모양만 맞췄다(공유 페이지 "길찾기"와 같은 이유).
- */
-.primaryLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: var(--touch-target-min);
-  padding: var(--space-3) var(--space-4);
-
-  font: var(--font-body-strong);
-  color: var(--text-on-brand);
-  text-align: center;
-
-  background: var(--brand-primary);
-  border-radius: var(--space-3);
-}
-
-.primaryLink:active {
-  filter: brightness(0.92);
-}
-
-/* 손님으로 둘러보기 — 같은 이유로 <a>다. Button secondary 모양을 맞췄다 */
-.secondaryLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: var(--touch-target-min);
-  padding: var(--space-3) var(--space-4);
-
-  font: var(--font-body-strong);
-  color: var(--text-default);
-  text-align: center;
-
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--space-3);
-}
-
-.secondaryLink:active {
-  background: var(--bg-page);
-}
+/* "사장님으로 시작하기" · "손님으로 둘러보기"는 버튼 모양의 링크다 — Button에 href를 준다 */
 
 /* 이동 중 · 처리 중 안내. 스크린리더가 바뀐 순간 읽는다(role="status") */
 .status {

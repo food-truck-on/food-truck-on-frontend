@@ -1,4 +1,4 @@
-import type { SharedTruck } from "@/lib/mock/types";
+import type { SharedTruck } from "@/lib/api/types";
 import { formatHours, formatTime } from "@/lib/time";
 
 /*

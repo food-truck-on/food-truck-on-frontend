@@ -2,7 +2,7 @@
 name: pr-merge
 description: 현재 기능 브랜치를 push하고 main 대상 PR을 만든 뒤 머지하고, 로컬 main을 최신으로 맞춘다. 사용자가 /pr-merge 하거나 "PR 올리고 머지해줘"라고 할 때 쓴다.
 argument-hint: "[--no-merge: PR만 만들고 머지는 하지 않음]"
-allowed-tools: Bash(git *), Bash(gh *), Bash(npm run lint), Bash(npm run build), Bash(npx tsc --noEmit), Read, Grep, Glob
+allowed-tools: Bash(git *), Bash(gh *), Bash(npm run lint), Bash(npm run build), Bash(npm run typecheck), Bash(npm test), Read, Grep, Glob
 ---
 
 # /pr-merge — PR 만들고 main으로 머지
@@ -28,7 +28,8 @@ git log --oneline origin/main..HEAD
 
 ```
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm test
 ```
 
 하나라도 실패하면 PR을 만들지 않고 오류를 보고한다.
@@ -52,7 +53,8 @@ gh pr create --base main --head <브랜치> --title "<제목>" --body "$(cat <<'
 
 ## 확인
 - [x] npm run lint
-- [x] npx tsc --noEmit
+- [x] npm run typecheck
+- [x] npm test
 - [ ] 360px 폭 확인 (화면 변경이 있을 때)
 
 EOF

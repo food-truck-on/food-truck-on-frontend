@@ -14,8 +14,71 @@ import type { NextConfig } from "next";
 const NEXT_DEFAULT_BOTS =
   "[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight";
 
+/*
+ * 모든 응답에 붙이는 보안 헤더(2026-12-01). 전에는 하나도 없었다.
+ *
+ * - X-Content-Type-Options   브라우저가 파일 종류를 추측해서 스크립트로 실행하지 못하게 한다
+ * - Referrer-Policy          다른 사이트로 나갈 때(카카오맵 길찾기 등) 주소의 경로를 넘기지 않는다.
+ *                            공유 링크의 슬러그가 밖으로 새지 않는다
+ * - Permissions-Policy       이 앱이 쓰는 기기 기능은 위치 하나다. 카메라·마이크는 끈다
+ * - frame-ancestors / X-Frame-Options
+ *                            남의 사이트가 이 앱을 iframe에 넣어 버튼을 대신 누르게 하지 못하게 한다(클릭재킹).
+ *                            웹뷰는 iframe이 아니라서 영향이 없다. 미니앱 입점 때 iframe으로 띄워야 한다면 여기를 푼다
+ *
+ * HTTPS 강제(HSTS)는 Vercel이 붙여 준다.
+ */
+/*
+ * 스크립트 · 이미지 · 연결의 출처를 정해 두는 정책(CSP). **아직 막지 않고 보고만 한다(Report-Only, 2026-12-01).**
+ *
+ * 이 헤더는 아무것도 막지 않는다. 아래 목록에 없는 출처를 쓰면 브라우저 콘솔에
+ * "[Report Only] Refused to …"가 찍힐 뿐이다. 그 줄을 모아 목록을 맞춘 뒤에 강제로 바꾼다.
+ *
+ * **카카오 출처 목록은 확인이 덜 됐다.** 카카오맵 · 카카오 공유 SDK가 실제로 어디서 무엇을 받는지는
+ * 화면을 열어 콘솔을 봐야 안다. 지금 목록은 SDK를 불러오는 주소(lib/map/kakao.ts · lib/kakao/share.ts)에서 출발한 것이다.
+ *
+ * 강제로 바꾸는 순서
+ *   1. 배포 주소에서 /nearby · /owner/location(지도) · 영업 중 홈의 "카카오톡으로 공유하기"를 열고 콘솔을 본다
+ *   2. "[Report Only]"로 찍힌 출처를 아래 목록에 더한다. 더 찍히지 않을 때까지 되풀이한다
+ *   3. 아래 CSP_REPORT_ONLY의 key를 "Content-Security-Policy"로 바꾸고, SECURITY_HEADERS의 frame-ancestors 줄과 합친다
+ *
+ * 'unsafe-inline'을 둔 까닭 — Next.js가 화면을 붙이는 데 쓰는 스크립트와 아이콘의 style 속성이 인라인이다.
+ * 이것까지 막으려면 요청마다 nonce를 만들어야 하고(proxy), 그러면 정적으로 만들어 둔 화면을 못 쓴다. 지금은 하지 않는다.
+ * 개발 서버는 코드를 고치면 바로 바꿔 끼우느라 eval을 쓴다. 개발 서버에서만 허용한다.
+ */
+const KAKAO_SCRIPTS = "https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net";
+const CSP_REPORT_ONLY = {
+  key: "Content-Security-Policy-Report-Only",
+  value: [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${
+      process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
+    } ${KAKAO_SCRIPTS}`,
+    "style-src 'self' 'unsafe-inline'",
+    // 지도 타일과 핀 그림
+    "img-src 'self' data: blob: https://*.daumcdn.net https://*.kakaocdn.net",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.kakao.com https://*.daumcdn.net",
+    "frame-src 'self' https://*.kakao.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; "),
+};
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  CSP_REPORT_ONLY,
+];
+
 const nextConfig: NextConfig = {
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
+  headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
 };
 
 export default nextConfig;

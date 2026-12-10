@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button/Button";
 import { TextInput } from "@/components/TextInput/TextInput";
-import type { NewMenu } from "@/lib/mock/menus";
+import type { NewMenu } from "@/lib/api/types";
 import styles from "./MenuScreen.module.css";
 
 type Props = {

@@ -41,21 +41,7 @@
   overflow-wrap: anywhere;
 }
 
-.hours {
-  font: var(--font-body);
-  color: var(--text-secondary);
-}
-
-.remaining {
-  font: var(--font-caption-strong);
-  color: var(--brand-primary-text);
-}
-
-.notice {
-  font: var(--font-caption);
-  color: var(--text-secondary);
-  word-break: keep-all;
-}
+/* 영업시간 · 남은 시간 · 준비 중 안내의 글자는 ../TruckHours가 그린다 */
 
 /* ---------------------------------------------------------------
  * 오늘 위치
@@ -97,30 +83,7 @@
   color: var(--brand-primary-text);
 }
 
-/*
- * 바깥 링크라 <a>다. Button 컴포넌트는 <button>이라 쓸 수 없어서 primary 모양만 맞췄다.
- * 사장님 홈의 "내 가게 페이지 미리보기"도 같은 이유로 링크를 따로 칠했다.
- */
-.directions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: var(--touch-target-min);
-  padding: var(--space-3) var(--space-4);
-
-  font: var(--font-body-strong);
-  color: var(--text-on-brand);
-  text-align: center;
-
-  background: var(--brand-primary);
-  border-radius: var(--space-3);
-}
-
-.directions:active {
-  /* Button primary와 같은 눌림. 주황을 어둡게 만들 토큰이 없어 밝기로 누른다 */
-  filter: brightness(0.92);
-}
+/* "카카오맵으로 길찾기"는 버튼 모양의 바깥 링크다 — Button에 href · external을 준다 */
 
 /* ---------------------------------------------------------------
  * 오늘의 메뉴
@@ -137,22 +100,11 @@
   color: var(--text-default);
 }
 
+/* 스켈레톤의 메뉴 자리. 실제 목록과 빈 상태는 ../TruckMenuList가 그린다 */
 .menuList {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.menusEmpty {
-  padding: var(--space-5) var(--space-4);
-
-  font: var(--font-body);
-  color: var(--text-secondary);
-  text-align: center;
-  word-break: keep-all;
-
-  background: var(--bg-page);
-  border-radius: var(--space-3);
 }
 
 /* ---------------------------------------------------------------
@@ -193,38 +145,10 @@
   color: var(--text-secondary);
 }
 
-/* ---------------------------------------------------------------
- * 링크가 잘못됐을 때 · 불러오지 못했을 때
- * --------------------------------------------------------------- */
-
-.message {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-
-  padding: var(--space-7) var(--space-4);
-
-  text-align: center;
-  word-break: keep-all;
-}
-
-.messageTitle {
-  font: var(--font-subtitle);
-  color: var(--text-default);
-}
-
-.messageDesc {
-  margin-bottom: var(--space-3);
-
-  font: var(--font-body);
-  color: var(--text-secondary);
-}
+/* 링크가 잘못됐을 때 · 불러오지 못했을 때의 안내는 components/StateMessage(fill)가 그린다 */
 
 /* ---------------------------------------------------------------
- * 스켈레톤 — 새 색을 만들지 않고 --border-default로 회색 막대를 그린다
+ * 스켈레톤 — 크기만 정한다. 바탕과 깜빡임은 components/Skeleton의 bone이 맡는다
  * --------------------------------------------------------------- */
 
 .skeletonBadge,
@@ -232,10 +156,6 @@
 .skeletonLine,
 .skeletonBlock {
   display: block;
-
-  background: var(--border-default);
-
-  animation: pulse 1.2s ease-in-out infinite;
 }
 
 .skeletonBadge {
@@ -260,19 +180,4 @@
 .skeletonBlock {
   min-height: calc(var(--space-4) * 2 + var(--font-subtitle-line));
   border-radius: var(--space-3);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeletonBadge,
-  .skeletonTitle,
-  .skeletonLine,
-  .skeletonBlock {
-    animation: none;
-  }
 }

@@ -1,5 +1,5 @@
 import { mockFetch, type MockScenario } from "./mockFetch";
-import type { SharedTruck } from "./types";
+import type { SharedTruck } from "@/lib/api/types";
 
 /**
  * 공유 링크(`/t/:slug`) 목데이터. 슬러그마다 영업 상태가 다르게 넣어 두어

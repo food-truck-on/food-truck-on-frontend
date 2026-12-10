@@ -1,5 +1,7 @@
-import { ApiError, mockFetch } from "./mockFetch";
-import type { CreateFoodTruckResult, MyFoodTruck } from "./types";
+import { ApiError } from "@/lib/api/error";
+import { mockFetch } from "./mockFetch";
+import { mockParam } from "./scenario";
+import type { CreateFoodTruckResult, MyFoodTruck } from "@/lib/api/types";
 
 /**
  * 목 슬러그. 명세 예시는 한글 슬러그(tk-달인-오늘)다. 슬러그 규칙이 [미정]이라 영문 임시값으로 바꿨다(11/4).
@@ -41,9 +43,7 @@ let myFoodTruck: MyFoodTruck | null = {
  * 읽을 때만 덮어쓰면 등록 화면에서는 트럭이 다시 살아나 홈으로 되돌아간다.
  */
 function truckParam(): string | null {
-  // 서버에서 실행될 때는 주소창이 없다
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("truck");
+  return mockParam("truck");
 }
 
 /**
