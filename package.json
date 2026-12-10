@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/gen-og-tokens.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/gen-og-tokens.mjs",
     "build": "node scripts/build.mjs",
     "start": "next start",
     "lint": "eslint",
+    "pretypecheck": "node scripts/gen-og-tokens.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "node scripts/gen-og-tokens.mjs",
     "test": "vitest run",
-    "cf:check": "opennextjs-cloudflare build && wrangler deploy --dry-run"
+    "cf:check": "node scripts/gen-og-tokens.mjs && opennextjs-cloudflare build && wrangler deploy --dry-run"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
