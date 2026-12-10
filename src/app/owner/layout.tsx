@@ -24,15 +24,6 @@ export default function OwnerLayout({ children }: LayoutProps<"/owner">) {
     if (signedIn === false) router.replace("/login");
   }, [signedIn, router]);
 
-  /*
-   * 잠든 백엔드를 미리 깨운다(app/api/wake/route.ts). 사장님이 공유를 누를 즈음에는 깨어 있어야
-   * 카카오톡 미리보기에 트럭 이름이 담긴다. 화면에 쓸 데이터가 아니라 응답은 보지 않는다.
-   * 사장님 화면에 처음 들어왔을 때 한 번 — 탭을 옮겨도 이 레이아웃은 그대로라 다시 부르지 않는다.
-   */
-  useEffect(() => {
-    if (!signedIn) return;
-    void fetch("/api/wake", { method: "POST", keepalive: true }).catch(() => {});
-  }, [signedIn]);
 
   return signedIn ? (
     <QueryProvider>
