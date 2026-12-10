@@ -46,18 +46,21 @@ const NEXT_DEFAULT_BOTS =
  * 개발 서버는 코드를 고치면 바로 바꿔 끼우느라 eval을 쓴다. 개발 서버에서만 허용한다.
  */
 const KAKAO_SCRIPTS = "https://dapi.kakao.com https://t1.daumcdn.net https://t1.kakaocdn.net";
+// Cloudflare Web Analytics — Cloudflare가 배포 주소에 비콘 스크립트를 끼워 넣는다(2026-12-10 콘솔에서 확인)
+const CLOUDFLARE_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com";
+const CLOUDFLARE_ANALYTICS_CONNECT = "https://cloudflareinsights.com";
 const CSP_REPORT_ONLY = {
   key: "Content-Security-Policy-Report-Only",
   value: [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${
       process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
-    } ${KAKAO_SCRIPTS}`,
+    } ${KAKAO_SCRIPTS} ${CLOUDFLARE_ANALYTICS_SCRIPT}`,
     "style-src 'self' 'unsafe-inline'",
     // 지도 타일과 핀 그림
     "img-src 'self' data: blob: https://*.daumcdn.net https://*.kakaocdn.net",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.kakao.com https://*.daumcdn.net",
+    `connect-src 'self' https://*.kakao.com https://*.daumcdn.net ${CLOUDFLARE_ANALYTICS_CONNECT}`,
     "frame-src 'self' https://*.kakao.com",
     "object-src 'none'",
     "base-uri 'self'",
