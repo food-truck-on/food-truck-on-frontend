@@ -67,9 +67,14 @@ EOF
 ## 4단계 — 머지
 
 ```
-gh pr checks          # 체크가 있으면 통과를 확인. 실패면 멈추고 보고
+gh pr checks --watch  # 체크가 끝날 때까지 기다린 뒤 결과를 본다
 gh pr merge --merge --delete-branch
 ```
+
+- **필수 체크:** GitHub Actions `check`(lint·typecheck·test·build). 실패하면 멈추고 보고한다.
+- **강제하지 않는 체크:** Cloudflare `Workers Builds`. 배포 설정이 아직 정해지지 않아 실패해도 머지한다.
+  보고할 때 "Cloudflare 빌드 실패(강제 아님)"라고 한 줄만 적는다.
+- 그 밖의 체크(Vercel 등)가 실패하면 멈추고 사용자에게 머지 여부를 묻는다.
 
 - 머지 방식은 **merge commit**(`--merge`). 이 레포는 `Merge branch '...'` 히스토리를 남겨 왔다.
 - 리뷰 필수 등 보호 규칙으로 머지가 거부되면 억지로 우회(`--admin`)하지 말고 PR URL과 이유를 보고한다.
