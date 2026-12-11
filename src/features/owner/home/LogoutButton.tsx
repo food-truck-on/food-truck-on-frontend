@@ -9,7 +9,7 @@ import {
   type SignedInAccount,
 } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
-import { isAlreadySignedOutError, logout } from "@/lib/mock/auth";
+import { isAlreadySignedOutError, logout } from "@/lib/api/auth";
 import styles from "./LogoutButton.module.css";
 
 type Props = {

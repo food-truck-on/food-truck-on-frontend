@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button/Button";
 import { useToast } from "@/components/Toast/Toast";
+import { socialLogin } from "@/lib/api/auth";
+import { realApi } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 import { getSignedInAccount, saveSession } from "@/lib/auth/session";
-import { PROVIDER_NAME } from "@/lib/auth/social";
-import { socialLogin } from "@/lib/mock/auth";
+import { consumeState, PROVIDER_NAME } from "@/lib/auth/social";
 import type { SocialProvider } from "@/lib/api/types";
 import styles from "./auth.module.css";
 
@@ -17,6 +19,8 @@ type Props = {
   code: string | null;
   /** 인증 페이지가 붙여 준 오류. 사용자가 동의하지 않고 닫으면 "access_denied" */
   error: string | null;
+  /** 로그인 버튼이 보낸 값이 그대로 돌아온다(lib/auth/social.ts). 실제 로그인일 때만 있다 */
+  state: string | null;
 };
 
 /**
@@ -26,7 +30,7 @@ type Props = {
  *   code 있음          → 로딩 → 백엔드 로그인 → 세션 저장 → 사장님 홈 + "김달인님, 카카오로 로그인했어요"
  *   그 밖              → 실패 화면
  */
-export function CallbackScreen({ provider, code, error }: Props) {
+export function CallbackScreen({ provider, code, error, state }: Props) {
   const router = useRouter();
   const toast = useToast();
   const name = provider ? PROVIDER_NAME[provider] : "소셜";
@@ -38,8 +42,13 @@ export function CallbackScreen({ provider, code, error }: Props) {
    * 성공·실패 상태는 여기서 들고, 아래 useEffect는 화면에 들어온 순간 한 번 보내는 일만 한다.
    */
   const login = useMutation({
-    mutationFn: (input: { provider: SocialProvider; code: string }) =>
-      socialLogin(input.provider, input.code),
+    mutationFn: (input: { provider: SocialProvider; code: string }) => {
+      // 실제 로그인이면 이 브라우저가 보낸 state인지 먼저 확인한다. 아니면 남이 만든 링크다 — 보내지 않는다
+      if (realApi && consumeState(state ?? "") !== input.provider) {
+        return Promise.reject(new ApiError("INVALID_STATE", "로그인 요청을 확인하지 못했어요"));
+      }
+      return socialLogin(input.provider, input.code);
+    },
     // 인증 code는 한 번 쓰면 버려진다. 다시 보내도 실패하므로 재시도하지 않는다
     retry: false,
     onSuccess: (result, input) => {
@@ -85,7 +94,7 @@ export function CallbackScreen({ provider, code, error }: Props) {
       <Message
         alert
         title="로그인하지 못했어요"
-        desc="인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시 로그인해 주세요"
+        desc={failureDesc(login.error)}
         onRetry={() => router.replace("/login")}
       />
     );
@@ -101,6 +110,24 @@ export function CallbackScreen({ provider, code, error }: Props) {
         </p>
       </section>
     </main>
+  );
+}
+
+/**
+ * 실패 까닭에 맞춰 안내한다. 인증 정보가 틀렸을 때(만료된 code · 다른 브라우저에서 시작 · 설정 누락)
+ * "인터넷을 확인하라"고 하면 사장님이 엉뚱한 것을 고친다.
+ */
+function failureDesc(error: unknown): string {
+  if (isNetworkProblem(error)) {
+    return "인터넷 연결이 끊겼거나 서버에 문제가 있어요. 연결을 확인한 뒤 다시 로그인해 주세요";
+  }
+  return "로그인 정보를 확인하지 못했어요. 처음부터 다시 로그인해 주세요";
+}
+
+function isNetworkProblem(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "NETWORK_ERROR" || error.code === "INTERNAL_SERVER_ERROR")
   );
 }
 
