@@ -1,7 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { TodaySession } from "@/lib/api/types";
-import { getTodaySession } from "@/lib/mock/sessions";
-import { getMyFoodTruck } from "@/lib/mock/trucks";
+import { getMyFoodTruck, getTodaySession } from "@/lib/api/owner";
 import { queryKeys } from "./keys";
 
 /*
@@ -13,19 +12,26 @@ import { queryKeys } from "./keys";
  * 쓰는 법
  *   const sessionQuery = useQuery(todaySessionQuery);
  *
- * 연동하는 날에는 lib/mock의 함수 안쪽만 바뀐다. 여기는 그대로다(frontend.md "데이터 불러오기").
+ * 불러오는 함수는 lib/api/owner.ts다. 실제 백엔드와 목데이터는 그 안에서 갈린다(frontend.md "데이터 불러오기").
  */
 
-/** 5-1. 오늘 세션. 홈 · 위치 정하기 · 메뉴 정하기가 같은 캐시를 본다. 없으면 null */
-export const todaySessionQuery = queryOptions({
-  queryKey: queryKeys.todaySession,
-  queryFn: getTodaySession,
-});
-
-/** 2-1. 내 푸드트럭. 홈 · 가게 이름 등록이 같은 캐시를 본다. 트럭이 없으면 null */
+/** FOOD-TRUCK-1. 내 푸드트럭. 홈 · 가게 이름 등록 · 메뉴 · 위치가 같은 캐시를 본다. 트럭이 없으면 null */
 export const myFoodTruckQuery = queryOptions({
   queryKey: queryKeys.myFoodTruck,
   queryFn: getMyFoodTruck,
+});
+
+/**
+ * STORE-SESSION-1. 오늘 세션. 홈 · 위치 정하기 · 메뉴 정하기가 같은 캐시를 본다.
+ * 주소에 트럭 id가 들어가서 내 트럭을 먼저 안다 — 캐시에 있으면 그대로 쓰고 없으면 받아 온다.
+ * 트럭이 없으면 세션도 없다(null). 그 사장님은 홈이 등록 화면으로 보낸다
+ */
+export const todaySessionQuery = queryOptions({
+  queryKey: queryKeys.todaySession,
+  queryFn: async ({ client }) => {
+    const truck = await client.ensureQueryData(myFoodTruckQuery);
+    return truck ? getTodaySession(truck.id) : null;
+  },
 });
 
 /**

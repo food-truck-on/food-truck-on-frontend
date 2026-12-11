@@ -87,6 +87,7 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
   성공·실패 상태는 `useMutation`이 들고, `useEffect`는 보내는 시점만 정한다. 인증 code는 한 번만 쓸 수 있어 개발 모드의 두 번 실행을 `useRef`로 막는다
   React Query를 쓰는 새 구역을 만들면 그 구역의 레이아웃에서 `QueryProvider`로 감싼다
 - 화면 여러 곳이 같이 쓰는 쿼리는 키와 불러오는 함수를 한 쌍으로 묶어 둔다 — `src/lib/query/owner.ts`의 `todaySessionQuery` · `myFoodTruckQuery`.
+  오늘 세션은 주소에 트럭 id가 들어가서 `ensureQueryData(myFoodTruckQuery)`로 내 트럭을 먼저 얻는다. 캐시에 있으면 요청이 한 번 더 나가지 않는다
   화면은 `useQuery(todaySessionQuery)`로 쓴다
 - 쿼리 키는 `src/lib/query/keys.ts` 한 곳에 모은다. 같은 데이터를 화면마다 다른 키로 부르면 캐시가 나뉜다
 - **"반드시 함께 구현할 것"의 네 상태는 그대로다.** 불러오는 중 → 스켈레톤, 실패 → 원인과 다시 불러오기 버튼, 빈 목록 → 다음 행동 안내

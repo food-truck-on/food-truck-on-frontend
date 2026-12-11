@@ -27,28 +27,30 @@ export type SocialLoginResult = {
 export type SessionStatus = "preparing" | "open" | "closed";
 
 /**
- * 2-1. GET /api/v1/food-trucks/me — 내 푸드트럭 조회
+ * FOOD-TRUCK-1. GET /api/v1/food-trucks/me — 내 푸드트럭 조회
  *
- * - share_url: 명세 안에서도 표기가 달라 수정을 요청해 둔 상태다. 지금은 명세 그대로 문자열로 둔다
- * - today_session: 오늘 세션이 아직 없을 때 null이 오는지 명세에 없다. 확인 필요
- * - 트럭이 없는 사장님에게는 404가 온다. 목데이터는 그 경우 null을 돌려준다(trucks.ts)
+ * - share_url: 프론트 주소 + `/t/{슬러그}`. 화면은 슬러그만 떼어 지금 배포된 주소로 링크를 만든다(lib/site.ts)
+ * - today_session: 오늘 세션이 아직 없으면 null. 위치를 정하지 않았으면 location_label이 null
+ * - 트럭이 없는 사장님에게는 404가 온다. lib/api/owner.ts가 null로 바꾼다
  */
 export type MyFoodTruck = {
   id: number;
   name: string;
+  /** 트럭 소개글. 없으면 null. 화면에는 아직 쓰지 않는다 */
+  description?: string | null;
   share_url: string;
   today_session: {
     status: SessionStatus;
-    location_label: string;
+    location_label: string | null;
     menu_count: number;
-  };
+  } | null;
 };
 
 /**
- * POST /api/v1/food-trucks — 푸드트럭 등록. 요청 본문은 `{ name }` 하나다.
+ * FOOD-TRUCK-2. POST /api/v1/food-trucks — 푸드트럭 등록. 요청 본문은 `{ name }`(소개글 `description`은 선택, 지금 화면은 보내지 않는다).
  * 응답에 today_session은 없다.
  */
-export type CreateFoodTruckResult = Pick<MyFoodTruck, "id" | "name" | "share_url">;
+export type CreateFoodTruckResult = Pick<MyFoodTruck, "id" | "name" | "description" | "share_url">;
 
 /** 3-1. GET /api/v1/food-trucks/:foodTruckId/locations — 자주 가는 장소 (배열의 한 칸) */
 export type SavedLocation = {
@@ -112,28 +114,20 @@ export type Menu = {
 export type NewMenu = Pick<Menu, "name" | "price">;
 
 /**
- * 5-1. GET /api/v1/food-trucks/:foodTruckId/sessions/today — 오늘 세션 조회
+ * STORE-SESSION-1. GET /api/v1/food-trucks/:foodTruckId/sessions/today — 오늘 세션 조회 혹은 생성
  *
- * - 오늘 세션이 아직 없을 때 뭐가 오는지 명세에 없다. 백엔드에 물어봐 둔 상태다(status.md).
- *   답이 오기 전까지 `getTodaySession()`이 null을 돌려주는 것으로 가정하고 화면을 만든다
- * - menus: 명세 예시가 `{ id: 1, name: "타코야끼 8알 외 2개" }`로 **데이터가 아니라 화면 문구**다.
- *   "외 N개"는 프론트가 조합할 몫이라 수정 요청을 걸어 뒀다(status.md). 지금은 명세 그대로 둔다
- * - open_time / close_time이 없다. 피그마 `05 홈 / 영업시간 모달`에서 정한 값을
- *   저장할 곳도, 홈에 다시 띄울 곳도 없다. 손님용 6-1·6-2에만 있다 → status.md에 요청 추가
+ * - 오늘 세션이 없으면 백엔드가 만들어 준다(status "preparing", 위치 없음). 실제 API에서는 null이 오지 않는다
+ * - menus: 오픈 전에는 트럭의 판매 중 메뉴 전체, 오픈 뒤에는 오픈 때 저장한 메뉴. `{ id, name }` 목록이다.
+ *   "… 외 N개" 같은 요약은 화면이 만든다(lib/api/owner.ts `menuSummary`)
+ * - location_label · open_time · close_time: 정하지 않았으면 null. 영업시간은 위치 설정(LOCATION-4)과 함께 저장한다
  */
 export type TodaySession = {
   id: number;
   date: string;
   status: SessionStatus;
-  location_label: string;
+  location_label: string | null;
   menu_count: number;
   menus: { id: number; name: string }[];
-  /**
-   * **아직 명세에 없는 두 칸이다. 2026-09-20 백엔드에 추가를 요청했다.**
-   * 손님용 6-1·6-2에는 같은 이름으로 이미 있어서 그 이름을 그대로 썼다.
-   * 홈(`12`·`15`)이 영업시간을 표시하므로 없으면 화면을 못 만든다.
-   * 답이 오면 이 주석을 지운다. 이름이 다르게 정해지면 여기만 고친다.
-   */
   open_time: string | null;
   close_time: string | null;
 };
