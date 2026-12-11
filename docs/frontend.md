@@ -25,15 +25,34 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 따라서 소셜 로그인은 Supabase Auth가 아니라 **직접 구현**이다. 프론트가 받은 `code`를
 `POST /api/v1/auth/social`에 넘기면 백엔드가 자체 JWT를 돌려준다.
 
-**다만 API 호출 코드는 아직 쓰지 마라.** 명세에 수정 요청 7건이 걸려 있어 응답 모양이 바뀔 수 있다
-(`status.md`의 Delegate 목록). 확정본이 오기 전까지는 `src/lib/mock/`의 목데이터로만 화면을 만든다.
+**실제 API에 붙인다. (2026-12-11)** 명세가 확정돼 백엔드 Swagger(`{백엔드}/api/docs`)와 맞춰 화면을 하나씩 옮긴다.
+전에는 "명세가 바뀔 수 있으니 API 호출 코드는 쓰지 마라"였다. 옮기는 순서: 로그인·토큰 재발급 → 내 트럭·오늘 세션 → 위치·영업시간·즐겨찾기 → 메뉴.
 
-**예외 하나 — 손님 공유 페이지 `/t/:slug`는 실제 API를 부른다. (2026-11-17)**
-서버에서 그리는 화면이라 브라우저 호출 차단(CORS)과 로그인 없이도 부를 수 있다. 사장님 화면은 둘 다 풀려야 해서 그대로 목데이터다.
+- 호출 코드는 `src/lib/api/`에 둔다. 화면은 `lib/api/*.ts`의 함수만 부르고 `lib/mock/`을 직접 부르지 않는다
+- **환경 변수가 없으면 목데이터다.** 함수마다 `realApi`(lib/api/client.ts)로 가른다. 변수를 넣기 전의 배포본도 그대로 동작한다
 
-- 호출 코드는 `src/lib/api/`에 둔다. 지금은 `customer.ts` 하나다
-- 백엔드 주소는 환경 변수 `API_BASE_URL`로 받는다. 없으면 전처럼 목데이터만 쓴다
-- 목 슬러그 네 개(`takoyaki-dalin` 등)는 계속 목데이터로 답한다. 사장님 화면의 미리보기·공유 링크가 이 슬러그를 가리키기 때문이다
+| 변수 | 쓰는 곳 | 넣는 곳 |
+|---|---|---|
+| `API_BASE_URL` | 서버에서 그리는 공유 페이지 `/t/:slug` (lib/api/customer.ts) | `wrangler.jsonc` `vars` — 런타임 |
+| `NEXT_PUBLIC_API_BASE_URL` | 브라우저가 부르는 나머지 전부 (lib/api/client.ts) | Cloudflare 빌드 변수 — 빌드할 때 박힌다 |
+| `NEXT_PUBLIC_KAKAO_CLIENT_ID` · `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 로그인 버튼이 보내는 인증 페이지 주소 (lib/auth/social.ts). 카카오는 REST API 키. 공개 값이다 | Cloudflare 빌드 변수 |
+
+- **브라우저가 백엔드를 직접 부른다(CORS).** 백엔드 `CORS_ORIGINS`에 이 사이트 출처(`https://food-truck.cc`, 로컬 `http://localhost:3000`)가 들어 있어야 한다.
+  우리 서버를 거치는 프록시로 하지 않는다 — 손님 API는 IP마다 1분 60회로 막는데, 프록시를 거치면 모든 손님이 한 IP로 보여 함께 막힌다
+- **로그인 토큰이 만료돼 401이 오면 `apiFetch`가 한 번 재발급(AUTH-2)하고 다시 보낸다.** 동시에 여러 요청이 401을 받아도 재발급은 한 번이다(백엔드가 재발급마다 앞 토큰을 무효로 만든다).
+  재발급도 거절되면 세션을 지우고 `UNAUTHORIZED` — `SessionExpiryWatcher`가 로그인으로 보낸다. 서버가 답하지 않은 것은 로그인이 풀린 게 아니므로 세션을 두고 `NETWORK_ERROR`
+- 목 슬러그 네 개(`takoyaki-dalin` 등)는 계속 목데이터로 답한다. 사장님 화면을 다 옮기면 지운다
+
+**소셜 로그인 (2026-12-11)**
+
+1. 로그인 버튼이 카카오·구글 인증 페이지로 보낸다. `redirect_uri`는 `{NEXT_PUBLIC_SITE_URL}/login/callback` — **쿼리 없이**
+2. 인증 페이지가 `/login/callback?code=…&state=…`로 돌려보낸다
+3. 콜백이 `state`를 확인하고 `code`를 `POST /auth/social`의 `provider_token`으로 넘긴다
+
+- **redirect_uri는 백엔드 `OAUTH_REDIRECT_URI`와 한 글자도 다르면 안 된다.** 백엔드는 카카오·구글 모두 이 값 하나로 code를 바꾼다.
+  그래서 어느 제공자인지는 주소가 아니라 `state` 앞부분(`kakao.…`)에 싣는다. 카카오·구글 개발자 콘솔의 Redirect URI에도 같은 값을 등록한다
+- `state`의 무작위 부분은 sessionStorage에 두고 돌아왔을 때 비교한다. 다르면 백엔드에 보내지 않고 실패 화면이다(로그인 CSRF 방지)
+- 로컬 개발에서 실제 로그인하면 배포 주소의 콜백으로 돌아간다. 로컬은 목 로그인으로 확인한다
 
 > **백엔드 문서는 자체 서버를 전제한다 — 2026-09-08 확인**
 > 백엔드 레포 세 문서 어디에도 Supabase·MySQL·PostgreSQL 언급이 없다(grep 0건). 명시된 건 "Node.js + MVP 패턴"뿐이다.

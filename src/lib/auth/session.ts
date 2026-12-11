@@ -1,7 +1,7 @@
 import type { SocialLoginResult, SocialProvider } from "@/lib/api/types";
 
 /**
- * 로그인 상태. 지금은 목 로그인 결과를 브라우저(localStorage)에 둔다.
+ * 로그인 상태. 로그인 결과(토큰 · 계정)를 브라우저(localStorage)에 둔다.
  *
  * **토큰을 어디에 둘지는 아직 정하지 않았다.** localStorage는 페이지 스크립트가 읽을 수 있어서
  * 실제 토큰을 두기에는 약하다. 백엔드가 httpOnly 쿠키로 내려줄 수 있는지 확인이 필요하다(status.md).
@@ -52,6 +52,44 @@ export function clearSession(): void {
     // 지울 수 없으면 이미 없는 것과 같다
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+function readSession(): Partial<Session> | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw === null ? null : (JSON.parse(raw) as Partial<Session> | null);
+  } catch {
+    return null;
+  }
+}
+
+/** API 요청에 실을 access_token. 로그인하지 않았으면 null (lib/api/client.ts) */
+export function getAccessToken(): string | null {
+  const token = readSession()?.access_token;
+  return typeof token === "string" && token !== "" ? token : null;
+}
+
+/** 토큰 재발급(AUTH-2)에 보낼 refresh_token */
+export function getRefreshToken(): string | null {
+  const token = readSession()?.refresh_token;
+  return typeof token === "string" && token !== "" ? token : null;
+}
+
+/**
+ * 재발급받은 토큰으로 바꿔 넣는다. 계정 정보(user · provider)는 그대로 둔다.
+ * 로그인 상태는 바뀌지 않으므로 화면에 알리지 않는다(CHANGE_EVENT를 보내지 않는다).
+ */
+export function updateTokens(accessToken: string, refreshToken: string): void {
+  const session = readSession();
+  if (!session) return;
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ ...session, access_token: accessToken, refresh_token: refreshToken }),
+    );
+  } catch {
+    // 저장이 막혀 있으면 다음 요청이 다시 401을 받아 로그인으로 보낸다
+  }
 }
 
 /** 같은 글자면 다시 풀어 보지 않는다. useSyncExternalStore가 그릴 때마다 부른다 */

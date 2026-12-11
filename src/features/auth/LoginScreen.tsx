@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
+import { realApi } from "@/lib/api/client";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { authorizeUrl, PROVIDER_NAME } from "@/lib/auth/social";
 import type { SocialProvider } from "@/lib/api/types";
@@ -84,10 +85,12 @@ export function LoginScreen({ mock }: { mock: string | null }) {
           {leaving ? `${PROVIDER_NAME[leaving]} 로그인 화면으로 이동하고 있어요` : ""}
         </p>
 
-        {/* 데모에서 실제 계정을 넣어도 되는지 망설이지 않게 미리 말해 둔다 */}
-        <p className={styles.caption}>
-          지금은 시험용 로그인이에요. 실제 계정 정보는 받지 않아요
-        </p>
+        {/* 목 로그인일 때만. 데모에서 실제 계정을 넣어도 되는지 망설이지 않게 미리 말해 둔다 */}
+        {realApi ? null : (
+          <p className={styles.caption}>
+            지금은 시험용 로그인이에요. 실제 계정 정보는 받지 않아요
+          </p>
+        )}
       </div>
     </main>
   );
