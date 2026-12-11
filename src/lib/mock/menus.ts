@@ -1,4 +1,4 @@
-import type { ImportYesterdayResult, Menu, NewMenu } from "@/lib/api/types";
+import type { ImportYesterdayResult, Menu, NewMenu, SoldOutResult } from "@/lib/api/types";
 import { todayKst } from "@/lib/time";
 import { mockFetch } from "./mockFetch";
 import { syncSessionMenus } from "./sessions";
@@ -52,7 +52,6 @@ export async function addMenu(body: NewMenu): Promise<Menu> {
     name: body.name,
     price: body.price,
     is_sold_out: false,
-    sold_out_date: null,
     is_active: true,
   });
 
@@ -91,7 +90,6 @@ export async function importYesterdayMenus(
           name: m.name,
           price: m.price,
           is_sold_out: false,
-          sold_out_date: null,
           is_active: true,
         })),
       ],
@@ -101,19 +99,7 @@ export async function importYesterdayMenus(
   return result;
 }
 
-/** 4-6 응답. 명세상 메뉴 전체가 아니라 네 칸만 온다 */
-export type SoldOutResult = Pick<
-  Menu,
-  "id" | "name" | "is_sold_out" | "sold_out_date"
->;
-
-/**
- * 4-6. PATCH /api/v1/food-trucks/:foodTruckId/menus/:menuId/sold-out 자리.
- * 현재 품절 상태를 반전시킨다.
- *
- * **목데이터로만 쓴다.** 실제 API 연결 여부는 docs/product-rules.md "품절"의
- * 백엔드 확인이 끝난 뒤에 정한다.
- */
+/** MENU-6. PUT /api/v1/food-trucks/:foodTruckId/menus/:menuId/sold-out 자리. 현재 품절 상태를 반전시킨다 */
 export async function toggleSoldOut(menuId: number): Promise<SoldOutResult> {
   const menu = menus.find((m) => m.id === menuId);
   if (!menu) throw new Error(`메뉴 ${menuId}를 찾지 못했다`);
@@ -125,6 +111,6 @@ export async function toggleSoldOut(menuId: number): Promise<SoldOutResult> {
 
   const result = await mockFetch(next);
   // 실패하지 않았을 때만 원본을 바꾼다. 서버에 저장된 것처럼 새로고침 전까지 유지된다
-  Object.assign(menu, result);
+  menu.is_sold_out = result.is_sold_out;
   return result;
 }

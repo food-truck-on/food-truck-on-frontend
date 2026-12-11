@@ -10,15 +10,11 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
-import {
-  addMenu,
-  getMenus,
-  importYesterdayMenus,
-  toggleSoldOut,
-} from "@/lib/mock/menus";
+import { ApiError } from "@/lib/api/error";
+import { addMenu, getMenus, importYesterdayMenus, toggleSoldOut } from "@/lib/api/menus";
 import type { Menu, NewMenu, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
-import { todaySessionQuery } from "@/lib/query/owner";
+import { myFoodTruckQuery, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { AddMenuForm } from "./AddMenuForm";
 import styles from "./MenuScreen.module.css";
@@ -37,9 +33,8 @@ import styles from "./MenuScreen.module.css";
  * - 메뉴 수정(연필)·삭제(휴지통)는 아직 만들지 않았다. product-rules.md "아직 없는 화면"에 올라가 있다
  *
  * **이 화면의 목록이 곧 오늘 팔 메뉴다(2026-11-11).** 빈 목록에서 시작해 어제 메뉴를 불러오거나 직접 추가한다.
- * 불러와도 추가해도 목록과 홈의 "메뉴" 줄이 같이 채워진다(lib/mock/menus.ts).
- * 전에는 목록이 트럭 전체 메뉴여서 추가해도 홈이 비어 있었고, 어제 영업이 없던 사장님은 오픈할 수 없었다.
- * 실제 API에서 트럭 전체 메뉴(4-1)와 오늘 세션 메뉴를 어떻게 이을지는 백엔드에 물어본 상태다(status.md)
+ * 불러와도 추가해도 목록과 홈의 "메뉴" 줄이 같이 채워진다.
+ * 실제 백엔드에서는 트럭 메뉴 중 판매 중(is_active)인 것이 오픈 전 오늘 세션의 메뉴다(lib/api/menus.ts).
  *
  * 주소 끝에 ?mock=slow / error / empty 를 붙여 각 상태를 볼 수 있다.
  */
@@ -50,13 +45,24 @@ export function MenuScreen() {
   // 둘은 서로를 기다릴 이유가 없다. 세션은 어제 메뉴 불러오기에 id가 필요해서 받는다
   const menusQuery = useQuery({
     queryKey: queryKeys.menus,
-    queryFn: getMenus,
+    // 주소에 트럭 id가 들어간다. 내 트럭은 홈과 같은 캐시에서 얻는다
+    queryFn: async ({ client }) => {
+      const truck = await client.ensureQueryData(myFoodTruckQuery);
+      return truck ? getMenus(truck.id) : [];
+    },
     // 사용 안 함(is_active: false) 처리된 메뉴는 오늘 목록에 보이지 않는다
     select: (menus) => menus.filter((m) => m.is_active),
   });
   const sessionQuery = useQuery(todaySessionQuery);
   /** 메뉴 추가 입력 카드가 열려 있는가 (피그마 10) */
   const [adding, setAdding] = useState(false);
+
+  /** 메뉴 API 주소에 들어갈 내 트럭 id. 이 화면에 왔으면 트럭이 있다 */
+  async function truckId(): Promise<number> {
+    const truck = await queryClient.ensureQueryData(myFoodTruckQuery);
+    if (!truck) throw new ApiError("NOT_FOUND", "등록한 푸드트럭이 없어요");
+    return truck.id;
+  }
 
   /** 캐시에 든 메뉴(사용 안 함 포함)를 고친다. 다시 불러오지 않아도 목록이 바로 바뀐다 */
   function updateMenus(update: (menus: Menu[]) => Menu[]) {
@@ -80,7 +86,7 @@ export function MenuScreen() {
 
   /**
    * 품절 요청이 나가 있는 메뉴. 응답이 오기 전에 **같은 메뉴**를 또 누르면 무시한다 —
-   * 4-6이 "반전"이라 두 번 가면 도로 돌아온다. 다른 메뉴는 기다리지 않고 바로 누를 수 있다.
+   * MENU-6이 "반전"이라 두 번 가면 도로 돌아온다. 다른 메뉴는 기다리지 않고 바로 누를 수 있다.
    */
   const togglingIds = useRef(new Set<number>());
 
@@ -91,14 +97,14 @@ export function MenuScreen() {
    * (요청 하나가 끝날 때까지 전부 막았다). 줄 선 손님 앞에서 품절 두 개를 연달아 누르면 하나가 빠졌다.
    */
   const toggleMutation = useMutation({
-    mutationFn: (menu: Menu) => toggleSoldOut(menu.id),
+    mutationFn: async (menu: Menu) => toggleSoldOut(await truckId(), menu.id),
     onMutate: async (menu) => {
       // 뒤에서 다시 받던 목록이 늦게 도착해 방금 바꾼 값을 덮지 않게 멈춘다
       await queryClient.cancelQueries({ queryKey: queryKeys.menus });
       setSoldOut(menu.id, !menu.is_sold_out);
     },
     onSuccess: (result) => {
-      updateMenus((menus) => menus.map((m) => (m.id === result.id ? { ...m, ...result } : m)));
+      setSoldOut(result.id, result.is_sold_out);
       // 저장 버튼이 없어서 배지만 바뀌면 서버에 저장됐는지 알 수 없다.
       // 품절은 손님 화면에 바로 나가는 정보라 "저장됐고 손님에게도 보인다"를 토스트로 알린다(2026-09-22)
       toast(
@@ -140,16 +146,19 @@ export function MenuScreen() {
         toast("어제 영업한 메뉴가 없어요. 아래에서 메뉴를 추가해 주세요", "notice");
       }
     },
-    onError: () => {
+    onError: (error) => {
+      // 409: 이미 오픈·마감한 세션. 연결 문제가 아니므로 다시 누르라고 하지 않는다
       toast(
-        "어제 메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
+        error instanceof ApiError && error.code === "CONFLICT"
+          ? "오픈한 뒤에는 어제 메뉴를 불러올 수 없어요"
+          : "어제 메뉴를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요",
         "notice",
       );
     },
   });
 
   const addMutation = useMutation({
-    mutationFn: (menu: NewMenu) => addMenu(menu),
+    mutationFn: async (menu: NewMenu) => addMenu(await truckId(), menu),
     onSuccess: (created) => {
       updateMenus((menus) => [...menus, created]);
       refreshSession();

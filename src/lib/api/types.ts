@@ -96,22 +96,29 @@ export type SessionLocationResult = {
 };
 
 /**
- * 4-1. GET /api/v1/food-trucks/:foodTruckId/menus — 메뉴 목록 조회 (배열의 한 칸)
+ * MENU-1. GET /api/v1/food-trucks/:foodTruckId/menus — 메뉴 목록 조회 (배열의 한 칸)
  *
- * - sold_out_date: 품절이 아니면 null, 품절이면 "2026-09-09" 같은 날짜 글자
- * - 오늘(KST) 날짜가 아니면 서버가 is_sold_out을 false로 내려준다. 프론트에서 날짜를 비교하지 않는다
+ * - is_sold_out: **오늘(KST) 품절로 바꾼 메뉴만 true.** 어제 품절은 서버가 false로 내려준다. 프론트에서 날짜를 비교하지 않는다
+ * - is_active: 판매 중인지. 오픈 전 오늘 세션의 메뉴는 판매 중 메뉴 전체다(STORE-SESSION-1)
  */
 export type Menu = {
   id: number;
   name: string;
   price: number;
   is_sold_out: boolean;
-  sold_out_date: string | null;
   is_active: boolean;
 };
 
-/** 4-2. POST /api/v1/food-trucks/:foodTruckId/menus — 메뉴 추가 요청 본문 */
+/** MENU-2. POST /api/v1/food-trucks/:foodTruckId/menus — 메뉴 추가 요청 본문. 이름 1~30자, 가격 0~10,000,000 정수 */
 export type NewMenu = Pick<Menu, "name" | "price">;
+
+/**
+ * MENU-6. PUT /api/v1/food-trucks/:foodTruckId/menus/:menuId/sold-out — 품절 반전 결과
+ * sold_out_date: 품절이면 오늘(KST, "2026-12-12"), 해제면 null
+ */
+export type SoldOutResult = Pick<Menu, "id" | "name" | "is_sold_out"> & {
+  sold_out_date: string | null;
+};
 
 /**
  * STORE-SESSION-1. GET /api/v1/food-trucks/:foodTruckId/sessions/today — 오늘 세션 조회 혹은 생성
@@ -147,10 +154,12 @@ export type SessionHoursResult = {
 };
 
 /**
- * 4-5. POST /api/v1/sessions/:sessionId/menus/import-yesterday — 어제 메뉴 불러오기
- * 어제 세션의 메뉴 스냅샷(SessionMenu)을 오늘 세션으로 복사한다(product-rules.md "영업").
+ * MENU-5. POST /api/v1/sessions/:sessionId/menus/import-yesterday — 어제 메뉴 불러오기
+ * 어제 세션의 메뉴 스냅샷을 트럭 메뉴로 되살린다(지워진 메뉴는 새로 만들고, 있던 메뉴는 판매 중으로 돌린다).
  *
- * - 어제 영업을 안 했을 때 무엇이 오는지 명세에 없다. imported_count가 0으로 온다고 가정한다(status.md)
+ * - 어제 영업이 없으면 imported_count 0, menus 빈 배열
+ * - imported_count는 **이미 판매 중이던 메뉴도 센다.** 새로 생긴 개수가 아니다
+ * - 오늘 세션이 이미 오픈·종료했으면 409
  */
 export type ImportYesterdayResult = {
   imported_count: number;
