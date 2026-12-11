@@ -103,7 +103,7 @@ export async function createFoodTruck(
   // 실패하지 않았을 때만 원본에 넣는다. 오늘 세션은 아직 아무것도 정하지 않은 상태다
   myFoodTruck = {
     ...created,
-    today_session: { status: "preparing", location_label: "", menu_count: 0 },
+    today_session: { status: "preparing", location_label: null, menu_count: 0 },
   };
   return created;
 }

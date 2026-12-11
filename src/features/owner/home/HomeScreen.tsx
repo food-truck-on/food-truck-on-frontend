@@ -15,7 +15,8 @@ import {
   type SignedInAccount,
 } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
-import { closeSession, openSession, setSessionHours } from "@/lib/mock/sessions";
+import { closeSession, menuSummary, openSession, sessionActionMessage } from "@/lib/api/owner";
+import { setSessionHours } from "@/lib/mock/sessions";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";
@@ -98,8 +99,9 @@ export function HomeScreen() {
       // 토스트 대신 오픈 완료 시트를 띄운다. 시트 제목이 "오픈했어요"로 같은 말을 한다
       setOpenDone(true);
     },
-    onError: () => {
-      toast("오픈하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", "notice");
+    // 위치·메뉴가 빠졌으면 서버가 그 까닭을 말한다(409). 그 말을 그대로 보인다
+    onError: (error) => {
+      toast(sessionActionMessage(error, "오픈"), "notice");
     },
   });
 
@@ -120,7 +122,7 @@ export function HomeScreen() {
     ? "영업시간을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요"
     : undefined;
   const closeError = closeMutation.isError
-    ? "마감하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요"
+    ? sessionActionMessage(closeMutation.error, "마감")
     : undefined;
 
   function handleSaveHours(session: TodaySession, openTime: string, closeTime: string) {
@@ -218,7 +220,7 @@ export function HomeScreen() {
       <ul className={styles.rows} aria-label="오늘 영업 설정">
         <SettingRow
           label="위치"
-          value={session?.location_label}
+          value={session?.location_label ?? undefined}
           href="/owner/location"
           plain={isOpen}
         />
@@ -231,7 +233,7 @@ export function HomeScreen() {
         />
         <SettingRow
           label="메뉴"
-          value={session?.menus[0]?.name}
+          value={menuSummary(session)}
           href="/owner/menu"
           plain={isOpen}
         />

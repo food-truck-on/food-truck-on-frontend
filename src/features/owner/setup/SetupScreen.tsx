@@ -9,7 +9,7 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { TextInput } from "@/components/TextInput/TextInput";
 import { useToast } from "@/components/Toast/Toast";
-import { createFoodTruck, isTruckExistsError } from "@/lib/mock/trucks";
+import { createFoodTruck, isTruckExistsError } from "@/lib/api/owner";
 import { myFoodTruckQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import styles from "./SetupScreen.module.css";

@@ -20,6 +20,8 @@ describe("canOpen", () => {
   it("위치와 메뉴가 둘 다 있어야 오픈할 수 있다", () => {
     expect(canOpen(session())).toBe(true);
     expect(canOpen(session({ location_label: "" }))).toBe(false);
+    // 백엔드는 위치를 정하지 않았으면 null을 준다
+    expect(canOpen(session({ location_label: null }))).toBe(false);
     expect(canOpen(session({ menu_count: 0, menus: [] }))).toBe(false);
   });
 

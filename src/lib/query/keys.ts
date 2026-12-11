@@ -9,9 +9,9 @@ import type { LatLng } from "@/lib/geo";
  *   위치를 정하면 홈의 "위치" 줄이 다시 불러오지 않아도 바로 바뀌는 이유다
  */
 export const queryKeys = {
-  /** 2-1. 내 푸드트럭. 트럭이 없으면 null */
+  /** FOOD-TRUCK-1. 내 푸드트럭. 트럭이 없으면 null */
   myFoodTruck: ["owner", "foodTruck"] as const,
-  /** 5-1. 오늘 세션. 없으면 null */
+  /** STORE-SESSION-1. 오늘 세션. 트럭이 없으면 null */
   todaySession: ["owner", "todaySession"] as const,
   /** 오늘 팔 메뉴 목록(lib/mock/menus.ts) */
   menus: ["owner", "menus"] as const,

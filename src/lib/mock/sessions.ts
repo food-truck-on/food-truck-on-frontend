@@ -23,9 +23,11 @@ const readySession: TodaySession = {
   status: "preparing",
   location_label: "홍대입구역 3번 출구 앞",
   menu_count: 3,
-  // 명세 예시가 이미 "외 2개"로 조합된 문구다. 수정 요청을 걸어 둔 상태라 명세 그대로 둔다
-  menus: [{ id: 1, name: "타코야끼 8알 외 2개" }],
-  // 명세에 없는 칸이다. 2026-09-20 추가 요청함(types.ts 주석)
+  menus: [
+    { id: 1, name: "타코야끼 8알" },
+    { id: 2, name: "타코야끼 12알" },
+    { id: 3, name: "치즈 타코야끼" },
+  ],
   open_time: "16:00",
   close_time: "21:00",
 };
@@ -42,7 +44,7 @@ const readySession: TodaySession = {
  */
 let todaySession: TodaySession | null = {
   ...readySession,
-  location_label: "",
+  location_label: null,
   menu_count: 0,
   menus: [],
   open_time: null,
@@ -168,18 +170,9 @@ export function syncSessionMenus(
   if (!todaySession) return;
   if (sessionId !== undefined && todaySession.id !== sessionId) return;
 
-  const [first] = menus;
   todaySession = {
     ...todaySession,
     menu_count: menus.length,
-    // 5-1이 "외 N개"로 조합된 문구를 주는 모양을 따른다(수정 요청 중, types.ts)
-    menus: first
-      ? [
-          {
-            id: first.id,
-            name: menus.length > 1 ? `${first.name} 외 ${menus.length - 1}개` : first.name,
-          },
-        ]
-      : [],
+    menus: menus.map(({ id, name }) => ({ id, name })),
   };
 }
