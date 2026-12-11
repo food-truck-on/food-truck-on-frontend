@@ -52,47 +52,47 @@ export type MyFoodTruck = {
  */
 export type CreateFoodTruckResult = Pick<MyFoodTruck, "id" | "name" | "description" | "share_url">;
 
-/** 3-1. GET /api/v1/food-trucks/:foodTruckId/locations — 자주 가는 장소 (배열의 한 칸) */
+/** LOCATION-1. GET /api/v1/food-trucks/:foodTruckId/locations — 자주 가는 장소 (배열의 한 칸) */
 export type SavedLocation = {
   id: number;
   name: string;
   address: string;
   latitude: number;
   longitude: number;
-  /**
-   * **명세에 없는 칸이다. 2026-09-21 백엔드에 추가를 요청했다(status.md).**
-   * 별을 켠 장소는 목록 맨 위에 고정된다. 이름이 다르게 정해지면 여기만 고친다.
-   */
+  /** 맨 위 고정. 별을 켠 장소는 목록 맨 위에 둔다(2026-12-10 백엔드 반영, LOCATION-5) */
   is_favorite: boolean;
 };
 
-/** 별 켜기·끄기 응답. 엔드포인트가 아직 없어 요청해 둔 모양이다(status.md) */
+/** LOCATION-5 별 켜기·끄기 결과. 백엔드는 장소 전체를 주고 화면은 이 두 칸만 쓴다 */
 export type LocationFavoriteResult = {
   id: number;
   is_favorite: boolean;
 };
 
 /**
- * 3-4. PATCH /api/v1/sessions/:sessionId/location — 요청 본문
+ * LOCATION-4. PUT /api/v1/sessions/:sessionId/location — 요청 본문
  *
- * - location_id: 자주 가는 장소에서 골랐을 때만 그 id를 보낸다.
- *   "현재 위치 불러오기"로 정하면 고른 장소가 없어서 **null로 보낸다.**
- *   명세 예시에는 숫자만 있어 null을 받아 주는지 확인이 필요하다(status.md)
+ * - location_id: 자주 가는 장소에서 골랐을 때만 그 id를 보낸다. "현재 위치 불러오기"로 정하면 null
  * - location_label: 손님 화면과 홈에 그대로 뜨는 문구. 자주 가는 장소면 address, 현재 위치면 주소 검색 결과
+ * - open_time · close_time: 영업시간(`HH:mm`). **보내지 않으면 서버가 저장된 값을 그대로 둔다**, null이면 비운다
  */
 export type SessionLocationRequest = {
   location_id: number | null;
   latitude: number;
   longitude: number;
   location_label: string;
+  open_time?: string | null;
+  close_time?: string | null;
 };
 
-/** 3-4. PATCH /api/v1/sessions/:sessionId/location — 응답 */
+/** LOCATION-4 응답. 좌표는 소수 7자리로 저장된 값이다 */
 export type SessionLocationResult = {
   session_id: number;
   location_label: string;
   latitude: number;
   longitude: number;
+  open_time?: string | null;
+  close_time?: string | null;
 };
 
 /**
@@ -133,8 +133,7 @@ export type TodaySession = {
 };
 
 /**
- * 영업시간 저장 — **명세에 없는 엔드포인트다. 2026-09-20 백엔드에 신설을 요청했다(status.md).**
- * 요청해 둔 모양은 `PATCH /api/v1/sessions/:sessionId/hours`. 칸 이름은 6-1·6-2에 이미 있는 것을 따랐다.
+ * 영업시간 저장. 영업시간만 바꾸는 API는 없고 위치 설정(LOCATION-4)에 함께 보낸다(lib/api/locations.ts `setSessionHours`).
  */
 export type SessionHoursRequest = {
   open_time: string;

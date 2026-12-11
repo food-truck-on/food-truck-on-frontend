@@ -10,11 +10,10 @@ import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
 import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
-import { getSavedLocations, setLocationFavorite } from "@/lib/mock/locations";
-import { setSessionLocation } from "@/lib/mock/sessions";
+import { getSavedLocations, setLocationFavorite, setSessionLocation } from "@/lib/api/locations";
 import type { SavedLocation, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
-import { patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
+import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { applyFavorite, sortByFavorite } from "./favoriteOrder";
 import { LocationMap } from "./LocationMap";
@@ -56,7 +55,11 @@ export function LocationScreen() {
   const placesQuery = useQuery({
     queryKey: queryKeys.savedLocations,
     // 고정한 장소를 위로. select가 아니라 여기서 정렬한다 — 별을 끈 장소가 머무는 자리(applyFavorite)를 캐시에 그대로 둬야 한다
-    queryFn: async () => sortByFavorite(await getSavedLocations()),
+    // 주소에 트럭 id가 들어간다. 내 트럭은 홈과 같은 캐시에서 얻는다
+    queryFn: async ({ client }) => {
+      const truck = await client.ensureQueryData(myFoodTruckQuery);
+      return truck ? sortByFavorite(await getSavedLocations(truck.id)) : [];
+    },
   });
   const [picked, setPicked] = useState<Picked | null>(null);
   /** 현재 위치를 찾는 중. 권한 창 → 좌표 → 주소 변환까지 몇 초 걸린다 */
@@ -64,7 +67,11 @@ export function LocationScreen() {
 
   /** 별 켜기·끄기. 진행 중에는 다른 별도 막는다 — 연타로 순서가 여러 번 뒤바뀌지 않게 */
   const favoriteMutation = useMutation({
-    mutationFn: (place: SavedLocation) => setLocationFavorite(place.id, !place.is_favorite),
+    mutationFn: async (place: SavedLocation) => {
+      const truck = await queryClient.ensureQueryData(myFoodTruckQuery);
+      if (!truck) throw new Error("트럭이 없다");
+      return setLocationFavorite(truck.id, place.id, !place.is_favorite);
+    },
     onSuccess: (result) => {
       queryClient.setQueryData<SavedLocation[]>(queryKeys.savedLocations, (prev) =>
         prev ? applyFavorite(prev, result.id, result.is_favorite) : prev,

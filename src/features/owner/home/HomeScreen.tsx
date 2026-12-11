@@ -16,7 +16,7 @@ import {
 } from "@/lib/auth/session";
 import { PROVIDER_NAME } from "@/lib/auth/social";
 import { closeSession, menuSummary, openSession, sessionActionMessage } from "@/lib/api/owner";
-import { setSessionHours } from "@/lib/mock/sessions";
+import { isLocationRequiredError, setSessionHours } from "@/lib/api/locations";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
 import { shareLinkFrom, sharePathFrom } from "@/lib/site";
@@ -78,8 +78,12 @@ export function HomeScreen() {
   }, [noTruck, router]);
 
   const hoursMutation = useMutation({
-    mutationFn: (vars: { sessionId: number; openTime: string; closeTime: string }) =>
-      setSessionHours(vars.sessionId, { open_time: vars.openTime, close_time: vars.closeTime }),
+    mutationFn: (vars: { sessionId: number; openTime: string; closeTime: string; shareSlug: string }) =>
+      setSessionHours(
+        vars.sessionId,
+        { open_time: vars.openTime, close_time: vars.closeTime },
+        vars.shareSlug,
+      ),
     onSuccess: (result) => {
       patchTodaySession(queryClient, {
         open_time: result.open_time,
@@ -118,16 +122,21 @@ export function HomeScreen() {
   /** 오픈·마감 요청이 진행 중. 연타로 두 번 보내지 않게 막는다 */
   const pending = openMutation.isPending || closeMutation.isPending;
   /** 창 안에 보여줄 실패 문구. 창이 떠 있는 동안 토스트는 창 뒤에 깔려 보이지 않는다 */
-  const hoursError = hoursMutation.isError
-    ? "영업시간을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요"
-    : undefined;
+  const hoursError = !hoursMutation.isError
+    ? undefined
+    : isLocationRequiredError(hoursMutation.error)
+      ? "영업시간은 위치를 정한 뒤에 저장할 수 있어요. 위치부터 정해 주세요"
+      : "영업시간을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요";
   const closeError = closeMutation.isError
     ? sessionActionMessage(closeMutation.error, "마감")
     : undefined;
 
   function handleSaveHours(session: TodaySession, openTime: string, closeTime: string) {
-    if (hoursMutation.isPending) return;
-    hoursMutation.mutate({ sessionId: session.id, openTime, closeTime });
+    const shareUrl = truckQuery.data?.share_url;
+    if (hoursMutation.isPending || !shareUrl) return;
+    // 영업시간은 오늘 좌표와 함께 보내야 해서, 좌표를 받을 공유 슬러그를 같이 넘긴다(lib/api/locations.ts)
+    const shareSlug = sharePathFrom(shareUrl).slice("/t/".length);
+    hoursMutation.mutate({ sessionId: session.id, openTime, closeTime, shareSlug });
   }
 
   function handleOpen(session: TodaySession) {
