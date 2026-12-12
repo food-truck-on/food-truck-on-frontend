@@ -51,6 +51,8 @@ npm run cf:check    # Cloudflare 배포 점검 — OpenNext 빌드 후 업로드
 
 - /log — 오늘 작업을 `docs/devlog/YYYY-MM-DD.md` 개발일지로 남긴다 (`.claude/commands/log.md`)
 
+- /retro — 여러 날을 묶어 계획대로 갔는지 판정하고 다음 계획을 고치는 회고를 `docs/retro/YYYY-MM-DD-<종류>.md`로 남긴다. 종류는 `week` `mid` `final` (`.claude/commands/retro.md`)
+
 커밋 메시지 형식: `<type>: <무엇을> — <왜>` (예: `fix: 길찾기 도착지를 위치만으로 — 트럭 이름과 끝의 '앞'을 뺐다`)
 type은 `feat` `fix` `refactor` `docs` `chore` `style` `test` 중 하나.
 
