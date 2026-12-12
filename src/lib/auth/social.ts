@@ -30,11 +30,11 @@ export const PROVIDER_NAME: Record<SocialProvider, string> = {
 
 /**
  * 카카오는 REST API 키, 구글은 OAuth 클라이언트 ID. 빌드할 때 박히는 공개 값이다.
- * 카카오 키는 이름이 NEXT_PUBLIC_으로 시작하지 않아서 next.config.ts의 env가 번들에 넣어 준다.
+ * 두 값 모두 이름이 NEXT_PUBLIC_으로 시작하지 않아서 next.config.ts의 env가 번들에 넣어 준다.
  */
 const CLIENT_ID: Record<SocialProvider, string> = {
   kakao: process.env.KAKAO_REST_API_KEY ?? "",
-  google: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "",
+  google: process.env.GOOGLE_CLIENT_ID ?? "",
 };
 
 const STATE_KEY = "food-truck-on:oauth-state";
