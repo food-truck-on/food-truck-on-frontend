@@ -82,6 +82,12 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   /*
+   * E2E 테스트(Playwright)는 목데이터로 따로 빌드한다. 평소 빌드(.next)와 섞이면 개발 서버와 부딪히고,
+   * 백엔드 주소가 박힌 빌드를 E2E가 다시 쓰게 된다. 그래서 E2E만 `.next-e2e`에 빌드한다(playwright.config.ts).
+   * 배포(Cloudflare · Vercel)에서는 이 변수가 없어 그대로 `.next`다.
+   */
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  /*
    * 브라우저 번들에 넣을 값 중 이름이 NEXT_PUBLIC_으로 시작하지 않는 것. 빌드할 때 코드에 박힌다.
    * 카카오 REST API 키와 구글 OAuth 클라이언트 ID는 로그인 주소(client_id)에 그대로 보이는 공개 값이라 넣어도 된다.
    * **비밀값(KAKAO_CLIENT_SECRET 등)은 여기에 절대 넣지 않는다** — 넣는 순간 누구나 볼 수 있다.

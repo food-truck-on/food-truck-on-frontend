@@ -18,6 +18,10 @@ const eslintConfig = defineConfig([
     // Cloudflare 배포 빌드 산출물(OpenNext · wrangler). 2026-12-10
     ".open-next/**",
     ".wrangler/**",
+    // E2E 빌드 산출물과 Playwright 결과(2026-12-12)
+    ".next-e2e/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 
