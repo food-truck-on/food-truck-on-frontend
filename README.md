@@ -34,7 +34,7 @@
 | 언어 | TypeScript |
 | 스타일 | CSS Modules + 디자인 토큰(CSS 변수) |
 | 데이터 불러오기 | 공유 링크는 서버 컴포넌트, 그 밖의 화면은 TanStack Query |
-| 지도 | 카카오맵 (`react-kakao-maps-sdk`) |
+| 지도 | 브이월드 배경지도 + Leaflet |
 | 배포 형태 | 웹 + 네이티브 웹뷰 앱. 장기 목표는 앱인토스 미니앱 |
 
 **Next.js를 고른 이유** — 공유 링크의 카카오톡 미리보기(OG 태그)는 서버가 HTML을 만들어 줘야 뜹니다.

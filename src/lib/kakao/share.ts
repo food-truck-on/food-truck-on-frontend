@@ -1,8 +1,8 @@
 /**
  * 카카오톡 공유. 화면은 SDK를 직접 부르지 않고 여기만 거친다.
  *
- * 카카오맵 SDK(`window.kakao`, lib/map/kakao.ts)와는 **다른 SDK**다(`window.Kakao`, 대문자).
- * 키는 같은 앱의 JavaScript 키(NEXT_PUBLIC_KAKAO_MAP_KEY)를 쓴다.
+ * 키는 카카오 앱의 JavaScript 키(NEXT_PUBLIC_KAKAO_JS_KEY)를 쓴다.
+ * 지도는 브이월드로 옮겼다(lib/map/vworld.ts, 2026-12-12). 공유는 카카오맵 활성화와 상관없이 동작한다.
  *
  * `sendScrap`은 공유할 페이지의 미리보기 태그(OG)를 카카오가 읽어 가서 카드를 만든다.
  * 그래서 `/t/:slug`의 미리보기(generateMetadata · opengraph-image)가 그대로 카톡 카드가 된다.
@@ -17,7 +17,7 @@ const SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.4/kakao.min.js";
 const SDK_INTEGRITY =
   "sha384-BGX7Wb16GmRFagri4bLJV2DgipVZaU2AI812GZtHtHzzDQJnfHasDXN5houxv45w";
 
-const APP_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "";
+const APP_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY ?? "";
 
 /** 이 파일에서 쓰는 만큼만 적은 SDK 모양 */
 type KakaoSdk = {

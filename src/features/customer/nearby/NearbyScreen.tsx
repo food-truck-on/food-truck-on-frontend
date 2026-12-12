@@ -8,7 +8,7 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance, type LatLng } from "@/lib/geo";
-import { DEFAULT_CENTER, useKakaoMap } from "@/lib/map/kakao";
+import { DEFAULT_CENTER, useMapStatus } from "@/lib/map/vworld";
 import { getNearbyTrucks, mockPositionOverride } from "@/lib/mock/nearbyTrucks";
 import type { NearbyTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
@@ -61,7 +61,7 @@ type NoLocationReason = "skipped" | "denied" | "failed" | "unsupported";
  *   ?mock=slow | error | empty
  */
 export function NearbyScreen() {
-  const mapStatus = useKakaoMap();
+  const mapState = useMapStatus();
   const [where, setWhere] = useState<Where>({ kind: "checking" });
   const [selected, setSelected] = useState<NearbyTruck | null>(null);
   /** 새로고침으로 위치를 다시 받는 중. 그동안 목록 자리를 스켈레톤으로 둔다 */
@@ -231,7 +231,7 @@ export function NearbyScreen() {
 
       {ready ? (
         <NearbyMap
-          status={mapStatus}
+          mapState={mapState}
           center={center}
           me={position}
           trucks={trucks}
