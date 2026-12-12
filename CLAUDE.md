@@ -35,6 +35,7 @@ npm run start       # 빌드 결과 실행
 npm run lint        # ESLint. 작업 완료 보고 전에 반드시 통과시킨다
 npm run typecheck   # 타입 검사만 (next typegen + tsc, 빌드 없이)
 npm test            # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
+npm run e2e         # E2E(Playwright). 목데이터 빌드를 360px 브라우저로 누르며 흐름을 본다. 화면·흐름을 고쳤으면 실행한다
 npm run cf:check    # Cloudflare 배포 점검 — OpenNext 빌드 후 업로드 없이 wrangler 설정·번들만 확인
 ```
 
@@ -78,6 +79,8 @@ type은 `feat` `fix` `refactor` `docs` `chore` `style` `test` 중 하나.
 - 프론트엔드 스택 구조 : /docs/frontend.md
 
 - 제품 구현 규칙 : /docs/product-rules.md
+
+- 테스트(Vitest · Playwright) : /docs/testing.md
 
 작업이 닿는 문서는 코드를 쓰기 전에 먼저 읽는다. 여기 없는 관례를 임의로 만들지 마라.
 규칙과 충돌하는 코드를 발견하면 코드를 고쳐라. 규칙을 따라 새 예외를 만들지 마라.
