@@ -23,6 +23,18 @@ npx playwright test -g "마감한다"               # 이름으로 골라서
 
 실패하면 `test-results/<테스트>/`에 화면 사진과 `trace.zip`이 남는다. `npx playwright show-trace <trace.zip>`으로 한 단계씩 되감아 본다.
 
+> **이 로그는 정상이다 — 실패가 아니다.** 돌리는 중에 아래가 찍힌다.
+>
+> ```
+> [WebServer] ⨯ Error [ApiError]: 서버에 연결하지 못했어요
+> [WebServer]   code: 'INTERNAL_SERVER_ERROR',
+> ```
+>
+> `customer-share.spec.ts`의 "서버 오류면 …" 테스트가 `/t/takoyaki-dalin?mock=error`로 **일부러** 서버 오류를 낸다(`src/lib/mock/mockFetch.ts`).
+> 공유 페이지는 서버에서 그리므로 `app/t/[slug]/error.tsx`가 받아 에러 화면을 보이고, 테스트는 그 화면을 확인해 통과한다.
+> Next.js 프로덕션 서버는 화면이 처리한 오류도 stderr에 남겨서 이 줄이 나온다. 결과는 마지막 줄의 `passed` · `failed`로 본다.
+> 서버 로그를 통째로 끄지(`webServer.stderr: "ignore"`) 않는다 — 진짜 서버 오류까지 가려진다.
+
 ### 어떻게 도는가
 
 `playwright.config.ts`가 서버를 직접 띄운다.
