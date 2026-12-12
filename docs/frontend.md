@@ -82,8 +82,8 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 
 - **사장님 화면은 아직 서버 컴포넌트로 옮길 수 없다.** 토큰이 브라우저에 있어서 서버가 누가 로그인했는지 모른다.
   백엔드가 토큰을 httpOnly 쿠키로 내려주면 옮길 수 있다(`status.md` "로그인 토큰을 httpOnly 쿠키로", 미발송)
-- **쿼리 함수는 지금의 목데이터 함수(`src/lib/mock/`)를 그대로 쓴다.** 연동하는 날 그 함수 안쪽만 바뀐다.
-  위의 "API 호출 코드는 아직 쓰지 마라"와 충돌하지 않는다
+- **쿼리 함수는 `src/lib/api/`의 함수를 쓴다.** 그 함수가 `realApi`(백엔드 주소 유무)로 실제 API와 목데이터(`src/lib/mock/`)를 가른다.
+  `/nearby`도 2026-12-12부터 이 방식이다(`src/lib/api/nearby.ts`) — 운영에서 목데이터가 보이면 안 된다
 - 읽기는 `useQuery`, 저장·변경(오픈·마감·품절 토글·메뉴 추가 등)은 `useMutation`. 저장이 끝나면 그 데이터를 쓰는 쿼리를 새로 고친다
 - `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx` · `app/nearby/layout.tsx` · `app/login/callback/layout.tsx` (2026-12-01, 콜백은 2026-12-10).
   전에는 루트 레이아웃에서 앱 전체를 감쌌는데, 그러면 React Query를 쓰지 않는 공유 페이지(`/t/:slug`)까지 그 코드를 내려받는다.

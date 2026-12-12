@@ -10,7 +10,7 @@ import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { mockParam } from "@/lib/mock/scenario";
 import { useOnline } from "@/lib/network/useOnline";
-import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
+import { getNearbyTruckDetail } from "@/lib/api/nearby";
 import type { NearbyTruck, SharedTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
@@ -48,14 +48,13 @@ export function TruckSheet({ truck, onClose }: Props) {
 
 function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void }) {
   /*
-   * 6-2 자리. 목데이터를 바로 부른다 — 실제 6-2 호출(lib/api/customer.ts)은 서버에서만 돈다.
-   * 이 화면은 브라우저에서 그려서 CORS가 풀려야 부를 수 있다(frontend.md "API 호출 코드는 아직 쓰지 마라").
+   * 6-2. 브라우저가 백엔드를 직접 부른다(lib/api/nearby.ts). 백엔드 주소가 없으면 목데이터다.
    */
   const online = useOnline();
   const detailQuery = useQuery({
     queryKey: queryKeys.sharedTruck(truck.share_slug),
     queryFn: () =>
-      getMockSharedTruck(
+      getNearbyTruckDetail(
         truck.share_slug,
         parseScenario(mockParam("mock")),
       ),

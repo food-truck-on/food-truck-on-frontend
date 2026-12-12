@@ -9,7 +9,9 @@ import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { DEFAULT_CENTER, useMapStatus } from "@/lib/map/vworld";
-import { getNearbyTrucks, mockPositionOverride } from "@/lib/mock/nearbyTrucks";
+import { realApi } from "@/lib/api/client";
+import { getNearbyTrucks } from "@/lib/api/nearby";
+import { mockPositionOverride } from "@/lib/mock/nearbyTrucks";
 import type { NearbyTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
@@ -26,7 +28,7 @@ import { usePullToRefresh } from "./usePullToRefresh";
  *   asking    위치를 왜 쓰는지 먼저 알리는 화면. 브라우저 권한 창은 여기서 버튼을 눌러야 뜬다
  *   locating  권한 창 → 좌표를 받는 중
  *   found     위치를 받았다. 거리와 가까운 순이 보인다
- *   none      위치 없이 본다. 거리만 빠진다
+ *   none      위치 없이 본다. 목데이터면 거리만 빠지고, 실제 API면 목록이 비고 위치를 켜라고 안내한다
  */
 type Where =
   | { kind: "checking" }
@@ -52,11 +54,13 @@ type NoLocationReason = "skipped" | "denied" | "failed" | "unsupported";
  * - 위치는 **화면 진입 시 1회 + 당겨서 새로고침**으로만 잡는다. 실시간 추적(watchPosition)을 하지 않는다
  * - 권한 창을 맥락 없이 띄우지 않는다. 처음 온 손님에게는 왜 위치가 필요한지 먼저 보이고,
  *   "내 위치로 찾기"를 눌러야 브라우저가 묻는다. 이미 허용한 손님은 바로 찾는다
- * - 권한을 거부해도 화면은 동작한다. 거리 표시와 가까운 순 정렬만 빠진다
+ * - 권한을 거부해도 화면은 동작한다. 다만 실제 API(CUSTOMER-1)는 위치가 있어야 주변을 찾으므로,
+ *   위치가 없으면 빈 목록과 "위치를 켜 달라"는 안내를 보인다(2026-12-12). 목데이터일 때는 거리만 빠진다
  *
  * 목록에는 **영업 중 · 준비 중**만 둔다. 오늘 영업을 마친 트럭은 지금 가도 살 수 없어서 뺐다.
  *
- * 데이터는 목데이터다(lib/mock/nearbyTrucks.ts). 주소 끝에 붙여 상황을 볼 수 있다.
+ * 데이터는 `NEXT_PUBLIC_API_BASE_URL`이 있으면 실제 백엔드, 없으면 목데이터다(lib/api/nearby.ts).
+ * 목데이터일 때 주소 끝에 붙여 상황을 볼 수 있다.
  *   ?at=hongdae  홍대입구역에 서 있는 것으로(목 트럭이 전부 그 둘레다)
  *   ?mock=slow | error | empty
  */
@@ -259,7 +263,22 @@ export function NearbyScreen() {
           />
         ) : null}
 
-        {listView === "success" && trucks.length === 0 ? (
+        {listView === "success" && trucks.length === 0 && realApi && !position ? (
+          <StateMessage
+            variant="card"
+            icon="📍"
+            title="위치를 켜면 주변 트럭을 볼 수 있어요"
+            description="주변 트럭은 지금 계신 곳을 기준으로 찾아요"
+          >
+            {where.kind === "none" && (where.reason === "skipped" || where.reason === "failed") ? (
+              <Button variant="secondary" onClick={() => locate()}>
+                내 위치로 찾기
+              </Button>
+            ) : null}
+          </StateMessage>
+        ) : null}
+
+        {listView === "success" && trucks.length === 0 && (position || !realApi) ? (
           <StateMessage
             variant="card"
             icon="🚚"
@@ -340,7 +359,8 @@ function TruckRow({ truck, onSelect }: { truck: NearbyTruck; onSelect: () => voi
  * 위치 권한 요청 화면. **디자인이 없어서 기존 토큰과 컴포넌트로만 만들었다**(product-rules.md "아직 없는 화면").
  *
  * 브라우저 권한 창은 한 번 거부하면 다시 뜨지 않는다. 그래서 먼저 왜 필요한지 보이고,
- * 손님이 "내 위치로 찾기"를 눌러야 권한 창을 띄운다. 거부해도 둘러볼 수 있다는 것도 미리 알린다.
+ * 손님이 "내 위치로 찾기"를 눌러야 권한 창을 띄운다.
+ * 목데이터일 때는 거부해도 둘러볼 수 있다고 알리고, 실제 API일 때는 위치가 있어야 찾을 수 있다고 알린다.
  */
 function AskLocation({ onAllow, onSkip }: { onAllow: () => void; onSkip: () => void }) {
   return (
@@ -363,11 +383,31 @@ function AskLocation({ onAllow, onSkip }: { onAllow: () => void; onSkip: () => v
         <Button block variant="secondary" onClick={onSkip}>
           위치 없이 둘러보기
         </Button>
-        <p className={styles.askNote}>위치를 켜지 않아도 트럭은 볼 수 있어요. 거리만 빠져요</p>
+        <p className={styles.askNote}>
+          {realApi
+            ? "주변 트럭은 내 위치를 기준으로 찾아요. 위치를 켜야 트럭이 보여요"
+            : "위치를 켜지 않아도 트럭은 볼 수 있어요. 거리만 빠져요"}
+        </p>
       </div>
     </main>
   );
 }
+
+/** 목데이터: 위치가 없어도 트럭은 보이고 거리만 빠진다 */
+const BROWSE_TEXT: Record<NoLocationReason, string> = {
+  skipped: "위치 없이 보고 있어요. 위치를 켜면 가까운 순으로 보여요",
+  denied: "위치 권한이 꺼져 있어 거리 없이 보여요. 휴대폰 설정에서 위치를 켜면 가까운 순으로 볼 수 있어요",
+  failed: "지금 위치를 찾지 못해 거리 없이 보여요. 화면을 아래로 당기면 다시 찾아요",
+  unsupported: "이 기기에서는 위치를 찾을 수 없어 거리 없이 보여요",
+};
+
+/** 실제 API: 주변 트럭은 위치를 기준으로만 찾으므로, 위치가 없으면 트럭이 보이지 않는다 */
+const LOCATION_NEEDED_TEXT: Record<NoLocationReason, string> = {
+  skipped: "주변 트럭을 보려면 위치를 켜 주세요",
+  denied: "위치 권한이 꺼져 있어 주변 트럭을 찾을 수 없어요. 휴대폰 설정에서 위치를 켜 주세요",
+  failed: "지금 위치를 찾지 못했어요. 화면을 아래로 당기면 다시 찾아요",
+  unsupported: "이 기기에서는 위치를 찾을 수 없어 주변 트럭을 보여 드릴 수 없어요",
+};
 
 /** 위치 없이 보는 중일 때 지도 위 안내. 까닭마다 다음에 할 일이 다르다 */
 function NoLocationNotice({
@@ -377,12 +417,7 @@ function NoLocationNotice({
   reason: NoLocationReason;
   onLocate: () => void;
 }) {
-  const text: Record<NoLocationReason, string> = {
-    skipped: "위치 없이 보고 있어요. 위치를 켜면 가까운 순으로 보여요",
-    denied: "위치 권한이 꺼져 있어 거리 없이 보여요. 휴대폰 설정에서 위치를 켜면 가까운 순으로 볼 수 있어요",
-    failed: "지금 위치를 찾지 못해 거리 없이 보여요. 화면을 아래로 당기면 다시 찾아요",
-    unsupported: "이 기기에서는 위치를 찾을 수 없어 거리 없이 보여요",
-  };
+  const text = realApi ? LOCATION_NEEDED_TEXT : BROWSE_TEXT;
 
   return (
     <div className={styles.notice} role="status">

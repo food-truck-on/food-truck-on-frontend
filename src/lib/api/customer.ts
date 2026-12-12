@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { MockScenario } from "@/lib/mock/mockFetch";
-import { getMockSharedTruck, isMockSharedSlug } from "@/lib/mock/sharedTrucks";
+import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
 import { ApiError } from "./error";
 import type { SessionStatus, SharedTruck } from "./types";
 
@@ -77,7 +77,7 @@ export type TruckDetailResponse = {
   menus: { id: number; name: string; price: number; is_sold_out: boolean }[];
 };
 
-function isTruckDetail(value: unknown): value is TruckDetailResponse {
+export function isTruckDetail(value: unknown): value is TruckDetailResponse {
   if (typeof value !== "object" || value === null) return false;
   const data = value as Record<string, unknown>;
   return (
@@ -182,19 +182,15 @@ export async function fetchSharedTruck(
 /**
  * 공유 링크 페이지(`/t/:slug`)가 부르는 함수. 없는 슬러그면 null.
  *
- * **실제 API와 목데이터를 슬러그로 가른다.**
- * - 목데이터에 있는 슬러그 네 개(`takoyaki-dalin` 등) → 목데이터.
- *   사장님 화면이 아직 목데이터라, 사장님 홈의 "내 가게 페이지 미리보기"와 공유 링크가 이 슬러그를 가리킨다.
- *   이것까지 실제 API로 보내면 사장님 흐름의 링크가 전부 "없는 트럭"이 된다
- * - 그 밖의 슬러그 → 실제 API. 백엔드 슬러그는 끝에 무작위 6자가 붙어 목 슬러그와 겹치지 않는다
- * - `API_BASE_URL`이 없으면 전부 목데이터다. 환경 변수를 넣기 전의 배포본도 전처럼 동작한다
- *
- * 사장님 화면을 실제 API에 붙이는 날 목데이터 갈래를 지운다.
+ * **`API_BASE_URL`이 있으면 언제나 실제 API다(2026-12-12).**
+ * - 전에는 목 슬러그 네 개(`takoyaki-dalin` 등)를 주소가 있어도 목데이터로 답했다.
+ *   그래서 운영에서 DB 트럭을 지워도 목 트럭 페이지가 열렸다. 이제 그 슬러그도 실제 API를 불러 "없는 트럭"이 된다
+ * - `API_BASE_URL`이 없으면(로컬 개발) 전부 목데이터다
  *
  * `cache`로 감싸서 한 요청 안에서는 한 번만 부른다.
  * 페이지 본문과 카카오톡 미리보기(generateMetadata)가 같은 데이터를 쓰기 때문이다.
  *
- * @param scenario `?mock=` 값. 목 슬러그에만 듣는다(로딩·에러·쉬어요 확인용)
+ * @param scenario `?mock=` 값. 목데이터일 때만 듣는다(로딩·에러·쉬어요 확인용)
  * @param timeoutMs 실제 API를 기다리는 최대 시간. 주지 않으면 10초다
  */
 export const getSharedTruck = cache(
@@ -205,7 +201,7 @@ export const getSharedTruck = cache(
   ): Promise<SharedTruck | null> => {
     const key = normalizeSlug(slug);
 
-    if (!API_BASE_URL || isMockSharedSlug(key)) {
+    if (!API_BASE_URL) {
       return getMockSharedTruck(key, scenario);
     }
     return fetchSharedTruck(key, timeoutMs);
