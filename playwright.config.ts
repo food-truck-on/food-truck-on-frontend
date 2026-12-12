@@ -15,6 +15,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // CI는 지금 없다(docs/testing.md). 나중에 다시 켤 때를 위해 CI 환경 변수에 맞춘 값을 남겨 둔다
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],

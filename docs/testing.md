@@ -1,6 +1,6 @@
 # 테스트
 
-테스트는 두 층이다. 둘 다 PR · main 푸시마다 GitHub Actions가 돌린다(`.github/workflows/test.yml`).
+테스트는 두 층이다. **CI는 없다** — GitHub Actions는 일부러 뺐다(PR #10, 2026-12-10). 둘 다 로컬에서 돌리고, 통과한 뒤에 /pr-merge 한다.
 
 | 층 | 도구 | 무엇을 보나 | 파일 | 명령 |
 |---|---|---|---|---|
@@ -28,12 +28,12 @@ npx playwright test -g "마감한다"               # 이름으로 골라서
 `playwright.config.ts`가 서버를 직접 띄운다.
 
 - **목데이터로 빌드한 프로덕션 서버(포트 3100)에 붙는다.** Next.js 문서가 권하는 대로 개발 서버가 아니라 빌드본을 친다.
-  `NEXT_PUBLIC_API_BASE_URL` · `API_BASE_URL`을 비워서 실제 백엔드와 실제 계정을 건드리지 않는다. 그래서 비밀값 없이 CI에서도 돈다
+  `NEXT_PUBLIC_API_BASE_URL` · `API_BASE_URL`을 비워서 실제 백엔드와 실제 계정을 건드리지 않는다. 그래서 `.env.local` 없이도 돈다
 - **빌드는 `.next-e2e`에 따로 한다**(`next.config.ts`의 `distDir`). 평소의 `.next`, 켜 둔 개발 서버(3000)와 부딪히지 않는다
 - `NEXT_PUBLIC_MOCK_SCENARIOS=on`으로 빌드해서 `?mock=error` · `?session=open` · `?truck=none` · `?at=hongdae`가 듣는다(`src/lib/mock/scenario.ts`)
 - 지도 · 카카오 공유 · 로그인 키는 비워 둔다. 외부 서비스를 부르지 않고, 지도는 늘 "불러오지 못했어요"다 — 목록만으로 쓸 수 있는지를 본다
 - 화면 폭은 **360px**(`mobile-360` 프로젝트). CLAUDE.md 완료 기준의 가장 좁은 폭이다
-- 로컬에서는 3100에 이미 떠 있는 서버를 다시 쓴다. **앱 코드를 고친 뒤에는 그 서버를 끄고** 돌려야 새 빌드로 본다. CI는 늘 새로 빌드한다
+- 로컬에서는 3100에 이미 떠 있는 서버를 다시 쓴다. **앱 코드를 고친 뒤에는 그 서버를 끄고** 돌려야 새 빌드로 본다. 3100에 아무것도 없으면 늘 새로 빌드한다
 
 > `.env.local`에 값이 있어도 E2E는 위 값으로 돈다. Next.js는 이미 있는 환경 변수를 `.env` 파일로 덮지 않는다.
 
