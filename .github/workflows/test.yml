@@ -1,0 +1,55 @@
+# PR · main 푸시마다 린트 · 타입 · 단위 테스트 · E2E를 돌린다(2026-12-12). 자세한 것은 docs/testing.md.
+# E2E는 목데이터로 빌드해서 돌리므로 비밀값이 필요 없다(playwright.config.ts).
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 같은 브랜치에 새로 푸시하면 앞의 실행을 멈춘다
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: 단위 테스트 (Vitest)
+        run: npm test
+
+      - name: Playwright 브라우저 설치
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (Playwright)
+        run: npm run e2e
+
+      # 실패하면 화면 사진 · trace가 든 보고서를 내려받을 수 있게 남긴다
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
