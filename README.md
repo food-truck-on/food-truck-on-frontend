@@ -48,8 +48,11 @@ npm install
 npm run dev     # http://localhost:3000
 npm run build   # 프로덕션 빌드
 npm run lint    # 린트
-npm test        # 테스트 (Vitest)
+npm test        # 단위 테스트 (Vitest)
+npm run e2e     # E2E 테스트 (Playwright, 처음엔 npx playwright install chromium)
 ```
+
+테스트 구성과 쓰는 규칙은 [docs/testing.md](docs/testing.md).
 
 개발 중에는 `http://localhost:3000/dev/components`에서 공통 컴포넌트를, `/dev/shortcuts`에서 화면·목데이터 상황 바로가기를 볼 수 있습니다.
 `/dev` 아래 화면은 개발 서버에서만 열리고 배포 주소에서는 "없는 페이지"로 보입니다.
