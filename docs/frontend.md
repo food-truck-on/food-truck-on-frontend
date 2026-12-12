@@ -35,7 +35,7 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 |---|---|---|
 | `API_BASE_URL` | 서버에서 그리는 공유 페이지 `/t/:slug` (lib/api/customer.ts) | `wrangler.jsonc` `vars` — 런타임 |
 | `NEXT_PUBLIC_API_BASE_URL` | 브라우저가 부르는 나머지 전부 (lib/api/client.ts) | Cloudflare 빌드 변수 — 빌드할 때 박힌다 |
-| `NEXT_PUBLIC_KAKAO_CLIENT_ID` · `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 로그인 버튼이 보내는 인증 페이지 주소 (lib/auth/social.ts). 카카오는 REST API 키. 공개 값이다 | Cloudflare 빌드 변수 |
+| `KAKAO_REST_API_KEY` · `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 로그인 버튼이 보내는 인증 페이지 주소 (lib/auth/social.ts). 카카오는 REST API 키. 공개 값이다. 카카오 키는 이름에 `NEXT_PUBLIC_`이 없어 `next.config.ts`의 `env`로 번들에 넣는다(예전 이름 `NEXT_PUBLIC_KAKAO_CLIENT_ID`) | Cloudflare 빌드 변수 |
 | `NEXT_PUBLIC_KAKAO_JS_KEY` | 카카오톡 공유 (lib/kakao/share.ts). 카카오 JavaScript 키. 예전 이름 `NEXT_PUBLIC_KAKAO_MAP_KEY` | Cloudflare 빌드 변수 |
 | `NEXT_PUBLIC_VWORLD_KEY` | 지도와 좌표→주소 (lib/map/vworld.ts). 브이월드 인증키. 공개 값이다(서비스 URL로 묶인다) | Cloudflare 빌드 변수 |
 

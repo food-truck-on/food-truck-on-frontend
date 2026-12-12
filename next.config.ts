@@ -81,6 +81,14 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  /*
+   * 브라우저 번들에 넣을 값 중 이름이 NEXT_PUBLIC_으로 시작하지 않는 것. 빌드할 때 코드에 박힌다.
+   * 카카오 REST API 키는 로그인 주소(client_id)에 그대로 보이는 공개 값이라 넣어도 된다.
+   * **비밀값(KAKAO_CLIENT_SECRET 등)은 여기에 절대 넣지 않는다** — 넣는 순간 누구나 볼 수 있다.
+   */
+  env: {
+    KAKAO_REST_API_KEY: process.env.KAKAO_REST_API_KEY ?? "",
+  },
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
   headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
