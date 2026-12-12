@@ -36,6 +36,8 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 | `API_BASE_URL` | 서버에서 그리는 공유 페이지 `/t/:slug` (lib/api/customer.ts) | `wrangler.jsonc` `vars` — 런타임 |
 | `NEXT_PUBLIC_API_BASE_URL` | 브라우저가 부르는 나머지 전부 (lib/api/client.ts) | Cloudflare 빌드 변수 — 빌드할 때 박힌다 |
 | `NEXT_PUBLIC_KAKAO_CLIENT_ID` · `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 로그인 버튼이 보내는 인증 페이지 주소 (lib/auth/social.ts). 카카오는 REST API 키. 공개 값이다 | Cloudflare 빌드 변수 |
+| `NEXT_PUBLIC_KAKAO_JS_KEY` | 카카오톡 공유 (lib/kakao/share.ts). 카카오 JavaScript 키. 예전 이름 `NEXT_PUBLIC_KAKAO_MAP_KEY` | Cloudflare 빌드 변수 |
+| `NEXT_PUBLIC_VWORLD_KEY` | 지도와 좌표→주소 (lib/map/vworld.ts). 브이월드 인증키. 공개 값이다(서비스 URL로 묶인다) | Cloudflare 빌드 변수 |
 
 - **브라우저가 백엔드를 직접 부른다(CORS).** 백엔드 `CORS_ORIGINS`에 이 사이트 출처(`https://food-truck.cc`, 로컬 `http://localhost:3000`)가 들어 있어야 한다.
   우리 서버를 거치는 프록시로 하지 않는다 — 손님 API는 IP마다 1분 60회로 막는데, 프록시를 거치면 모든 손님이 한 IP로 보여 함께 막힌다
@@ -180,12 +182,19 @@ App Router와 충돌한다. 라우트 화면은 전부 `src/app/` 아래에 둔�
 
 ## 지도
 
-**카카오맵**을 쓴다. `react-kakao-maps-sdk`.
+**브이월드**(국토교통부 공간정보 오픈플랫폼) 배경지도를 **Leaflet**으로 그린다 (2026-12-12, 카카오맵에서 옮김).
+카카오맵은 개발자 계정당 앱 하나만 무료이고, 두 번째 앱부터 비즈월렛(신용카드 자동 결제)이 필요해서 옮겼다.
 
-- 기본 `MapMarker`는 브랜드 표현이 안 되므로 **`CustomOverlayMap`으로 커스텀 핀**을 만든다.
+- 화면은 `lib/map/`만 거친다. `vworld.ts`(상태·타일 주소·좌표→주소), `MapView.tsx`(지도·핀), `address.ts`(응답에서 주소 고르기)
+- Leaflet은 서버에서 불러오면 깨진다. `useMapStatus()`가 브라우저에서 불러와 `"ready"`일 때 `MapView`에 넘긴다. 화면에서 `leaflet`을 직접 import하지 마라
+- 기본 마커 그림은 브랜드 표현이 안 되므로 **`MapOverlay`로 커스텀 핀**을 만든다. 누르는 핀(버튼)에는 `pointer-events: auto`를 준다
 - 핀은 상태별로 다르다: 영업 중 / 준비 중, 선택됨 / 선택 안 됨.
-- 로컬 개발 주소와 배포 주소를 모두 카카오 개발자 콘솔의 허용 도메인에 등록해야 동작한다.
-- 장소 검색은 카카오 키워드 검색 API를 쓴다.
+- 확대 단계는 Leaflet 기준(6~19, 클수록 가깝다). 카카오 level 4 ≈ 16, level 5 ≈ 15
+- **인증키 발급 때 적은 서비스 URL에서만 동작한다.** 로컬 개발 주소와 배포 주소를 모두 등록한다. 인증키는 유효기간이 있어 연장해야 한다
+- 좌표 → 주소는 브이월드 주소 API를 **JSONP(script 태그)**로 부른다. CORS 헤더가 없어 fetch로는 못 부르고,
+  Cloudflare Worker에서 중계하면 해외·클라우드 IP 차단에 걸린다는 보고가 있다
+- 출처 표기(`© 브이월드(국토교통부)`, 지도 오른쪽 아래)를 가리거나 지우지 않는다 (브이월드 이용약관 제13조)
+- 장소 검색(아직 없음)은 어떤 API를 쓸지 정하지 않았다.
 
 ## 웹뷰 대응
 
