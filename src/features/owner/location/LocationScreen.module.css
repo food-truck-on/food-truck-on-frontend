@@ -43,6 +43,9 @@
 }
 
 .mapCanvas {
+  /* Leaflet 안쪽 층(z-index 400~1000)이 화면의 다른 것 위로 올라오지 않게 지도를 한 덩어리로 묶는다 */
+  isolation: isolate;
+
   width: 100%;
   height: 100%;
 }

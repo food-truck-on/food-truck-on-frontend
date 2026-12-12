@@ -9,7 +9,7 @@ import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
 import { useToast } from "@/components/Toast/Toast";
-import { DEFAULT_CENTER, reverseGeocode, useKakaoMap } from "@/lib/map/kakao";
+import { DEFAULT_CENTER, reverseGeocode, useMapStatus } from "@/lib/map/vworld";
 import { getSavedLocations, setLocationFavorite, setSessionLocation } from "@/lib/api/locations";
 import type { SavedLocation, TodaySession } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
@@ -49,7 +49,7 @@ type Picked = {
 export function LocationScreen() {
   const router = useRouter();
   const toast = useToast();
-  const mapStatus = useKakaoMap();
+  const mapState = useMapStatus();
   const queryClient = useQueryClient();
   const sessionQuery = useQuery(todaySessionQuery);
   const placesQuery = useQuery({
@@ -190,14 +190,14 @@ export function LocationScreen() {
         </p>
       </header>
 
-      <LocationMap status={mapStatus} center={center} picked={picked} />
+      <LocationMap mapState={mapState} center={center} picked={picked} />
 
       <Button
         variant="secondary"
         block
         loading={locating}
-        // 주소 변환에 지도 SDK가 필요하다. 지도가 안 뜨면 목록에서 고르게 한다
-        disabled={mapStatus !== "ready"}
+        // 주소 변환도 지도와 같은 브이월드 인증키를 쓴다. 지도가 안 뜨면(키 문제) 목록에서 고르게 한다
+        disabled={mapState.status !== "ready"}
         onClick={handleLocate}
       >
         <Icon name="target" size="sm" />

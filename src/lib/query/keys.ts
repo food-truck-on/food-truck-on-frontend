@@ -20,6 +20,8 @@ export const queryKeys = {
   /** 6-1. 주변 트럭. 위치가 바뀌면 다른 목록이다. 위치 없이 보면 null */
   nearbyTrucks: (position: LatLng | null) =>
     ["customer", "nearbyTrucks", position ? [position.lat, position.lng] : null] as const,
+  /** 지도 준비(Leaflet 모듈 + 브이월드 인증키 확인). 서버 데이터가 아니다 — lib/map/vworld.ts */
+  mapSdk: ["map", "vworld"] as const,
   /** 6-2. 공유 링크 트럭 상세(시트의 메뉴) */
   sharedTruck: (slug: string) => ["customer", "sharedTruck", slug] as const,
 };
