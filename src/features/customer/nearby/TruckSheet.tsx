@@ -10,7 +10,7 @@ import { formatDistance } from "@/lib/geo";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { mockParam } from "@/lib/mock/scenario";
 import { useOnline } from "@/lib/network/useOnline";
-import { getNearbyTruckDetail } from "@/lib/api/nearby";
+import { getTruckBySlug } from "@/lib/api/truck";
 import type { NearbyTruck, SharedTruck } from "@/lib/api/types";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
@@ -48,16 +48,13 @@ export function TruckSheet({ truck, onClose }: Props) {
 
 function SheetBody({ truck, onClose }: { truck: NearbyTruck; onClose: () => void }) {
   /*
-   * 6-2. 브라우저가 백엔드를 직접 부른다(lib/api/nearby.ts). 백엔드 주소가 없으면 목데이터다.
+   * 6-2. 브라우저가 백엔드를 직접 부른다(lib/api/truck.ts). 백엔드 주소가 없으면 목데이터다.
+   * 정적 공유 페이지(/t?slug=)와 같은 키라서, 시트에서 본 트럭은 그 페이지에서 다시 받지 않는다.
    */
   const online = useOnline();
   const detailQuery = useQuery({
     queryKey: queryKeys.sharedTruck(truck.share_slug),
-    queryFn: () =>
-      getNearbyTruckDetail(
-        truck.share_slug,
-        parseScenario(mockParam("mock")),
-      ),
+    queryFn: () => getTruckBySlug(truck.share_slug, parseScenario(mockParam("mock"))),
   });
   const detail = screenState(detailQuery);
 

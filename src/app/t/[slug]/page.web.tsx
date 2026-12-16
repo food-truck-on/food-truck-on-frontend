@@ -5,7 +5,19 @@ import { shareDescription, shareTitle } from "@/features/customer/share/shareTex
 import { WakingNotice } from "@/features/customer/share/WakingNotice";
 import { parseScenario } from "@/lib/mock/mockFetch";
 import { getSharedTruck, isUnreachableError } from "@/lib/api/customer";
+import { normalizeSlug } from "@/lib/api/slug";
+import { truckOgImage } from "@/lib/og/image";
 import { siteName } from "@/lib/site";
+
+/*
+ * 이 페이지의 props. Next가 만들어 주는 `PageProps<"/t/[slug]">`를 쓰지 않고 직접 적는다(2026-12-16).
+ * 이 파일은 웹 빌드에만 라우트가 된다(.web.tsx — next.config.ts). 앱인토스 빌드에는 `/t/[slug]` 라우트가 없어서
+ * 그 이름으로 타입을 받으면 앱인토스 빌드의 타입 검사가 실패한다.
+ */
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 /*
  * 공유 링크로 들어오는 단일 트럭 페이지. 로그인 불필요.
@@ -26,25 +38,29 @@ import { siteName } from "@/lib/site";
  */
 
 /**
- * 카카오톡 미리보기 제목·설명. 이미지는 같은 폴더의 opengraph-image.tsx가 붙인다.
- * 본문과 같은 데이터를 쓴다 — getSharedTruck이 cache로 감싸져 있어 한 번만 불린다.
+ * 카카오톡 미리보기 제목·설명·이미지. 본문과 같은 데이터를 쓴다 — getSharedTruck이 cache로 감싸져 있어 한 번만 불린다.
+ *
+ * 이미지는 같은 폴더의 opengraph-image/route.web.tsx가 그린다. 메타데이터 파일 규칙으로 두지 못해서
+ * `og:image` 태그를 여기서 직접 붙인다(그 파일의 설명). 트럭을 못 불러온 경우에도 붙인다 —
+ * 이미지 쪽이 서비스 이름 카드로 대신 그린다.
  */
 export async function generateMetadata({
   params,
   searchParams,
-}: PageProps<"/t/[slug]">): Promise<Metadata> {
+}: Props): Promise<Metadata> {
   const { slug } = await params;
   const { mock } = await searchParams;
+  const images = [truckOgImage(normalizeSlug(slug))];
 
   let truck;
   try {
     truck = await getSharedTruck(slug, parseScenario(mock));
   } catch (error) {
     // 서버가 답하지 않으면 화면이 "기다리는 중"을 보인다(아래). 제목은 서비스 이름 그대로 둔다
-    if (isUnreachableError(error)) return {};
+    if (isUnreachableError(error)) return { openGraph: { images } };
     throw error;
   }
-  if (!truck) return { title: "트럭을 찾을 수 없어요" };
+  if (!truck) return { title: "트럭을 찾을 수 없어요", openGraph: { images } };
 
   const title = shareTitle(truck);
   const description = shareDescription(truck);
@@ -60,13 +76,14 @@ export async function generateMetadata({
       siteName,
       locale: "ko_KR",
       type: "website",
+      images,
     },
   };
 }
 export default async function SharedTruckPage({
   params,
   searchParams,
-}: PageProps<"/t/[slug]">) {
+}: Props) {
   const { slug } = await params;
   const { mock } = await searchParams;
 

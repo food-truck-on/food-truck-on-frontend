@@ -32,7 +32,14 @@ test.describe("공유 링크 페이지", () => {
     await page.goto("/t/takoyaki-dalin");
 
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /타코야끼 달인/);
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/t\/takoyaki-dalin\/opengraph-image/);
+    const ogImage = page.locator('meta[property="og:image"]');
+    await expect(ogImage).toHaveAttribute("content", /\/t\/takoyaki-dalin\/opengraph-image/);
+
+    // 태그만 있고 이미지가 안 나오면 미리보기 카드가 깨진다. 주소를 실제로 불러 PNG가 오는지 본다
+    const imageUrl = new URL((await ogImage.getAttribute("content")) ?? "");
+    const image = await page.request.get(imageUrl.pathname);
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toContain("image/png");
   });
 
   test("없는 슬러그면 '찾을 수 없어요'와 다음 행동을 안내한다", async ({ page }) => {
@@ -47,5 +54,41 @@ test.describe("공유 링크 페이지", () => {
 
     await expect(page.getByText("트럭 정보를 불러오지 못했어요")).toBeVisible();
     await expect(page.getByRole("button", { name: "다시 불러오기" })).toBeVisible();
+  });
+});
+
+/*
+ * 정적 공유 페이지 /t?slug= — 앱인토스 빌드의 공유 페이지(서버 렌더링 없이 브라우저가 트럭을 부른다, 2026-12-16).
+ * 웹 빌드에도 같은 페이지가 있어서 여기서 함께 본다. 화면은 /t/:slug와 같은 SharedTruckScreen이다.
+ */
+test.describe("정적 공유 페이지 /t?slug=", () => {
+  test("트럭 이름 · 위치 · 메뉴가 보인다", async ({ page }) => {
+    await page.goto("/t?slug=takoyaki-dalin");
+
+    await expect(page.getByRole("heading", { name: "타코야끼 달인" })).toBeVisible();
+    await expect(page.getByText("홍대입구역 3번 출구 앞")).toBeVisible();
+    await expect(page.getByText("타코야끼 8알")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("슬러그가 없거나 없는 트럭이면 '찾을 수 없어요'를 보인다", async ({ page }) => {
+    await page.goto("/t");
+    await expect(page.getByText("이 링크로는 트럭을 찾을 수 없어요")).toBeVisible();
+
+    await page.goto("/t?slug=no-such-truck");
+    await expect(page.getByText("이 링크로는 트럭을 찾을 수 없어요")).toBeVisible();
+  });
+
+  test("서버 오류면 에러 화면과 '다시 불러오기'를 보인다", async ({ page }) => {
+    await page.goto("/t?slug=takoyaki-dalin&mock=error");
+
+    await expect(page.getByText("트럭 정보를 불러오지 못했어요")).toBeVisible();
+    await expect(page.getByRole("button", { name: "다시 불러오기" })).toBeVisible();
+  });
+
+  test("서버가 답하지 않으면 에러 대신 기다리는 화면을 보인다", async ({ page }) => {
+    await page.goto("/t?slug=takoyaki-dalin&mock=unreachable");
+
+    await expect(page.getByText(/평소보다 오래 걸리고 있어요/)).toBeVisible();
   });
 });
