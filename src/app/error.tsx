@@ -9,7 +9,7 @@ import styles from "@/features/auth/auth.module.css";
  *
  * 데이터를 못 불러온 경우는 여기로 오지 않는다. 그건 화면마다 에러 상태가 따로 있다(frontend.md "반드시 함께 구현할 것").
  * 여기는 코드가 예상하지 못한 값을 만나 화면 자체를 못 그린 경우다.
- * 공유 링크(/t/:slug)는 t/[slug]/error.tsx가 먼저 받는다.
+ * 공유 링크(/t/:slug)는 t/[slug]/error.web.tsx가 먼저 받는다.
  *
  * `retry()`는 이 화면 아래를 다시 받아 와 그린다. 그래도 같으면 처음 화면으로 나갈 수 있게 한다.
  */

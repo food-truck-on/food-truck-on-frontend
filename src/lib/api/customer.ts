@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { MockScenario } from "@/lib/mock/mockFetch";
 import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
 import { ApiError } from "./error";
+import { isCallableSlug, normalizeSlug } from "./slug";
 import type { SessionStatus, SharedTruck } from "./types";
 
 /**
@@ -26,35 +27,13 @@ const API_BASE_URL = (process.env.API_BASE_URL ?? "").replace(/\/+$/, "");
  */
 const TIMEOUT_MS = 10_000;
 
-/**
- * 백엔드 주소 중 슬러그가 아닌 것. `GET /customer/food-trucks/nearby`는 주변 목록 조회라
- * `/t/nearby`로 들어오면 "위도·경도가 없다"는 400이 온다. 부르지 않고 없는 트럭으로 본다.
- */
-const RESERVED_SLUGS = new Set(["nearby"]);
-
-/** 슬러그 최대 길이. 가게 이름 20자 + 무작위 6자를 넉넉히 넘는 값이다. 그보다 길면 부르지 않는다 */
-const SLUG_MAX_LENGTH = 100;
-
-/**
- * 백엔드에 보내도 되는 슬러그인가. 아니면 부르지 않고 없는 트럭으로 본다(2026-12-01).
- *
- * `.` · `..`는 `encodeURIComponent`를 그대로 통과한다. `/t/..`로 들어오면 주소가
- * `…/food-trucks/..` → `…/customer/`로 접혀서 **다른 엔드포인트**를 부르게 된다.
- * 지금은 404가 돌아와 탈이 없지만, 주소로 받은 글자가 부를 곳을 바꾸게 두지 않는다.
- */
-function isCallableSlug(slug: string): boolean {
-  if (!slug || slug === "." || slug === "..") return false;
-  if (slug.length > SLUG_MAX_LENGTH) return false;
-  return !RESERVED_SLUGS.has(slug);
-}
-
 const STATUSES: readonly SessionStatus[] = ["preparing", "open", "closed"];
 
 /**
  * 서버가 **아예 답하지 않았는가**(시간 초과·연결 실패). 서버가 오류로 답한 것(500 등)과 다르다.
  *
  * 백엔드 서버는 한동안 요청이 없으면 잠든다. 그때는 오류가 아니라 "깨어나는 중"이라
- * 공유 페이지가 에러 화면 대신 기다리는 화면을 보이고 저절로 다시 불러온다(app/t/[slug]/page.tsx).
+ * 공유 페이지가 에러 화면 대신 기다리는 화면을 보이고 저절로 다시 불러온다(app/t/[slug]/page.web.tsx).
  */
 export function isUnreachableError(error: unknown): boolean {
   return error instanceof ApiError && error.code === "NETWORK_ERROR";
@@ -118,26 +97,12 @@ export function toSharedTruck(data: TruckDetailResponse): SharedTruck {
 }
 
 /**
- * 주소에서 받은 슬러그를 한 가지 모양으로 맞춘다.
- * 백엔드 슬러그에는 한글이 들어간다(`타코야끼-달인-3fa9c1`). 주소창을 거치면 `%ED%83%80…`로 올 수도,
- * 한글 그대로 올 수도 있어서 먼저 풀어 놓고, 백엔드에 보낼 때 한 번만 다시 감싼다.
- */
-function normalizeSlug(slug: string): string {
-  try {
-    return decodeURIComponent(slug).trim();
-  } catch {
-    // 깨진 %가 섞인 주소. 그대로 두면 백엔드가 없는 트럭(404)으로 답한다
-    return slug.trim();
-  }
-}
-
-/**
  * 6-2. GET /api/v1/customer/food-trucks/:shareSlug — 없는 슬러그면 null.
  *
  * 이 화면은 위치 권한을 묻지 않아서 `lat` · `lng`를 보내지 않는다. `distance_m`은 null로 온다.
  * 영업 상태는 하루에도 바뀌므로 캐시하지 않는다.
  *
- * @param timeoutMs 기다리는 최대 시간. 미리보기 이미지는 화면보다 짧게 기다린다(opengraph-image.tsx)
+ * @param timeoutMs 기다리는 최대 시간. 미리보기 이미지는 화면보다 짧게 기다린다(app/t/[slug]/opengraph-image/route.web.tsx)
  * @throws ApiError 서버가 답하지 않거나(시간 초과 포함) 404가 아닌 오류를 줬을 때
  */
 export async function fetchSharedTruck(

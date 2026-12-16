@@ -9,7 +9,7 @@ import styles from "./HomeScreen.module.css";
 type Props = {
   /** 손님에게 보낼 전체 링크. 지금 배포된 주소로 만든 것이다(lib/site.ts shareLinkFrom) */
   link: string;
-  /** 내 가게 공유 페이지의 경로. "/t/takoyaki-dalin" */
+  /** 내 가게 공유 페이지의 경로. 웹 "/t/takoyaki-dalin", 앱인토스 "/t?slug=takoyaki-dalin" (lib/site.ts truckPath) */
   previewPath: string;
 };
 

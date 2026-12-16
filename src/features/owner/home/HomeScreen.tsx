@@ -19,7 +19,7 @@ import { closeSession, menuSummary, openSession, sessionActionMessage } from "@/
 import { isLocationRequiredError, setSessionHours } from "@/lib/api/locations";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
-import { shareLinkFrom, sharePathFrom } from "@/lib/site";
+import { shareLinkFrom, shareSlugFrom, truckPath } from "@/lib/site";
 import { formatHours } from "@/lib/time";
 import { ClosedNotice } from "./ClosedNotice";
 import { HoursSheet } from "./HoursSheet";
@@ -135,7 +135,7 @@ export function HomeScreen() {
     const shareUrl = truckQuery.data?.share_url;
     if (hoursMutation.isPending || !shareUrl) return;
     // 영업시간은 오늘 좌표와 함께 보내야 해서, 좌표를 받을 공유 슬러그를 같이 넘긴다(lib/api/locations.ts)
-    const shareSlug = sharePathFrom(shareUrl).slice("/t/".length);
+    const shareSlug = shareSlugFrom(shareUrl);
     hoursMutation.mutate({ sessionId: session.id, openTime, closeTime, shareSlug });
   }
 
@@ -249,7 +249,7 @@ export function HomeScreen() {
       </ul>
 
       {isOpen ? (
-        <ShareCard link={shareUrl} previewPath={sharePathFrom(truck.share_url)} />
+        <ShareCard link={shareUrl} previewPath={truckPath(shareSlugFrom(truck.share_url))} />
       ) : null}
 
       {/*

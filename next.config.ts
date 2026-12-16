@@ -80,13 +80,51 @@ const SECURITY_HEADERS = [
   CSP_REPORT_ONLY,
 ];
 
+/*
+ * 앱인토스 빌드인가(`npm run build:toss`, NEXT_PUBLIC_PLATFORM=toss). src/lib/platform/index.ts의 isToss와 같은 조건이다.
+ * 이 파일은 src 밖이라 그 모듈을 불러오지 않고 같은 식을 쓴다.
+ */
+const isToss = process.env.NEXT_PUBLIC_PLATFORM === "toss";
+
+/*
+ * 앱인토스 빌드만 정적 파일로 내보낸다(2026-12-16). 앱인토스는 서버 렌더링을 허용하지 않는다(CSR · SSG만).
+ * 결과는 `out/`이고 `ait build`가 그 폴더를 묶는다(apps-in-toss.config.ts의 webBundleDir).
+ *
+ * - images.unoptimized   이미지 최적화 서버(/_next/image)가 없다. 원본 그대로 내보낸다
+ * - trailingSlash        `/t?slug=` → `t/index.html`. 어느 정적 서버든 폴더의 index.html은 찾아 준다.
+ *                        토스 웹뷰가 `intoss://…/t?slug=`를 어떤 주소로 여는지 실기기에서 확인하고 다시 정한다(계획 0단계)
+ * - headers()는 내보내지 않는다. 정적 파일에는 Next가 헤더를 붙일 수 없다(Next 문서 "Static Exports — Unsupported Features")
+ * - distDir를 두지 않는다. 정적 내보내기에서는 이 값이 `out/` 대신 결과 폴더가 된다
+ */
+const TOSS_EXPORT: NextConfig = {
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
+};
+
+/*
+ * 웹에서만 쓰는 라우트 파일은 이름 끝을 `.web.tsx`로, 앱인토스에서만 쓰는 것은 `.toss.tsx`로 둔다(2026-12-16).
+ * 빌드마다 다른 쪽 이름은 라우트로 보지 않는다. 예: `app/t/[slug]/page.web.tsx`는 웹에서만 `/t/:slug`가 된다.
+ * 서버가 그려야 하는 화면(공유 페이지와 카카오톡 미리보기, 로그인 콜백)이 웹에만 있는 이유다.
+ * 그냥 `.tsx`는 양쪽 빌드에 다 있다.
+ */
+const PAGE_EXTENSIONS = isToss ? ["toss.tsx", "toss.ts", "tsx", "ts"] : ["web.tsx", "web.ts", "tsx", "ts"];
+
 const nextConfig: NextConfig = {
-  /*
-   * E2E 테스트(Playwright)는 목데이터로 따로 빌드한다. 평소 빌드(.next)와 섞이면 개발 서버와 부딪히고,
-   * 백엔드 주소가 박힌 빌드를 E2E가 다시 쓰게 된다. 그래서 E2E만 `.next-e2e`에 빌드한다(playwright.config.ts).
-   * 배포(Cloudflare · Vercel)에서는 이 변수가 없어 그대로 `.next`다.
-   */
-  distDir: process.env.NEXT_DIST_DIR || ".next",
+  ...(isToss
+    ? TOSS_EXPORT
+    : {
+        /*
+         * E2E 테스트(Playwright)는 목데이터로 따로 빌드한다. 평소 빌드(.next)와 섞이면 개발 서버와 부딪히고,
+         * 백엔드 주소가 박힌 빌드를 E2E가 다시 쓰게 된다. 그래서 E2E만 `.next-e2e`에 빌드한다(playwright.config.ts).
+         * 배포(Cloudflare · Vercel)에서는 이 변수가 없어 그대로 `.next`다.
+         */
+        distDir: process.env.NEXT_DIST_DIR || ".next",
+        headers() {
+          return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+        },
+      }),
+  pageExtensions: PAGE_EXTENSIONS,
   /*
    * 브라우저 번들에 넣을 값 중 이름이 NEXT_PUBLIC_으로 시작하지 않는 것. 빌드할 때 코드에 박힌다.
    * 카카오 REST API 키와 구글 OAuth 클라이언트 ID는 로그인 주소(client_id)에 그대로 보이는 공개 값이라 넣어도 된다.
@@ -97,9 +135,6 @@ const nextConfig: NextConfig = {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
   },
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
-  headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
-  },
 };
 
 export default nextConfig;
