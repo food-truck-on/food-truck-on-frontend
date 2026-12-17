@@ -42,6 +42,19 @@ test.describe("공유 링크 페이지", () => {
     expect(image.headers()["content-type"]).toContain("image/png");
   });
 
+  test("웹에서는 화면 확대를 막지 않고, 길찾기는 새 창 링크다 (frontend.md 앱인토스 6단계)", async ({ page }) => {
+    await page.goto("/t/takoyaki-dalin");
+
+    // 핀치 줌 막기와 SDK openURL은 토스 빌드에만 있다. 웹 빌드에 섞이면 저시력 사용자가 확대할 수 없다
+    const viewport = page.locator('meta[name="viewport"]');
+    await expect(viewport).toHaveAttribute("content", /width=device-width/);
+    await expect(viewport).not.toHaveAttribute("content", /user-scalable|maximum-scale/);
+
+    const directions = page.getByRole("link", { name: /길찾기/ });
+    await expect(directions).toHaveAttribute("target", "_blank");
+    await expect(directions).toHaveAttribute("href", /^https:\/\/map\.kakao\.com\/link\/to\//);
+  });
+
   test("없는 슬러그면 '찾을 수 없어요'와 다음 행동을 안내한다", async ({ page }) => {
     await page.goto("/t/no-such-truck");
 

@@ -1,9 +1,11 @@
 import {
+  Device,
   getOperationalEnvironment,
   getPlatformOS,
   getSchemeUri,
   getTossAppVersion,
 } from "@apps-in-toss/web-framework";
+import { isTossWebView } from "@/lib/platform";
 
 /**
  * `@apps-in-toss/web-framework`(3.13.0)를 import하는 유일한 파일.
@@ -25,14 +27,6 @@ export type TossEnvironmentInfo = {
   schemeUri: string | null;
 };
 
-/** 현재 페이지가 앱인토스 ReactNativeWebView 안에서 돌고 있는가 */
-export function isTossWebView(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    Boolean((window as Window & { ReactNativeWebView?: unknown }).ReactNativeWebView)
-  );
-}
-
 function safeCall<T>(fn: () => T): T | null {
   try {
     return fn();
@@ -51,4 +45,17 @@ export function readTossEnvironment(): TossEnvironmentInfo {
     appVersion: safeCall(getTossAppVersion),
     schemeUri: safeCall(getSchemeUri),
   };
+}
+
+/**
+ * 앱 밖 주소(카카오맵 길찾기 등)를 기기의 기본 브라우저나 해당 앱에서 연다(6단계, 2026-12-18).
+ * 토스 웹뷰에서는 `target="_blank"`가 새 창을 띄운다는 보장이 없어 SDK로 넘긴다.
+ *
+ * SDK 3.13.0 타입: `Device.openURL: (url: string) => Promise<void>`.
+ * 최상위 `openURL`도 같은 함수지만 deprecated라 `Device.openURL`을 쓴다.
+ * 일반 브라우저에서는 SDK가 동기적으로 `Error`를 던진다. async 함수라 그것도 거부(reject)로 바뀐다 —
+ * 부르는 쪽은 `catch` 하나로 실패를 받는다.
+ */
+export async function openExternalURL(url: string): Promise<void> {
+  await Device.openURL(url);
 }

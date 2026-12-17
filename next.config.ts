@@ -133,6 +133,12 @@ const nextConfig: NextConfig = {
   env: {
     KAKAO_REST_API_KEY: process.env.KAKAO_REST_API_KEY ?? "",
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
+    /*
+     * 웹 빌드에서도 빈 값으로 박는다(2026-12-18). 값이 없는 NEXT_PUBLIC_ 변수는 Next가 코드에 박지 않고
+     * `process.env.…` 참조로 남겨서 `isToss`가 빌드 때 false로 정해지지 않았다.
+     * 그러면 `isToss`일 때만 부르는 토스 SDK(`await import("@/lib/platform/toss")`)가 웹 빌드에도 청크로 따라 나왔다
+     */
+    NEXT_PUBLIC_PLATFORM: process.env.NEXT_PUBLIC_PLATFORM ?? "",
   },
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
 };
