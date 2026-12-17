@@ -129,10 +129,15 @@ const nextConfig: NextConfig = {
    * 브라우저 번들에 넣을 값 중 이름이 NEXT_PUBLIC_으로 시작하지 않는 것. 빌드할 때 코드에 박힌다.
    * 카카오 REST API 키와 구글 OAuth 클라이언트 ID는 로그인 주소(client_id)에 그대로 보이는 공개 값이라 넣어도 된다.
    * **비밀값(KAKAO_CLIENT_SECRET 등)은 여기에 절대 넣지 않는다** — 넣는 순간 누구나 볼 수 있다.
+   *
+   * NEXT_PUBLIC_PLATFORM은 이름이 NEXT_PUBLIC_이지만 여기에도 둔다(2026-12-18). 웹 빌드에는 이 값이 아예 없는데,
+   * 없는 NEXT_PUBLIC_ 값은 Next가 코드에 박지 않고 `process.env` 조회로 남긴다. 그러면 빌드가
+   * `=== "toss"`를 상수로 접지 못해 토스 SDK 청크(lib/platform loadToss)가 웹 빌드에도 생긴다. 빈 문자열로라도 박아 둔다.
    */
   env: {
     KAKAO_REST_API_KEY: process.env.KAKAO_REST_API_KEY ?? "",
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
+    NEXT_PUBLIC_PLATFORM: process.env.NEXT_PUBLIC_PLATFORM ?? "",
   },
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_BOTS}|kakaotalk-scrap`, "i"),
 };

@@ -1,5 +1,6 @@
 import { normalizeSlug } from "@/lib/api/slug";
-import { isToss } from "@/lib/platform";
+import { truckOgImage } from "@/lib/og/image";
+import { isToss, tossAppName } from "@/lib/platform";
 
 /**
  * 서비스의 절대 주소. 카카오톡 미리보기(OG)는 이미지·링크 주소가 `https://`로 시작해야 한다.
@@ -52,20 +53,50 @@ export function webTruckPath(slug: string): string {
  * 앱인토스는 서버 렌더링을 허용하지 않고, 정적 빌드는 슬러그를 미리 알 수 없어 `/t/:slug`를 만들 수 없다(2026-12-16).
  */
 export function truckPath(slug: string): string {
-  return isToss ? `/t?${new URLSearchParams({ slug })}` : webTruckPath(slug);
+  return isToss ? tossTruckPath(slug) : webTruckPath(slug);
+}
+
+/** 앱인토스의 공유 페이지 경로. "타코야끼-달인" → "/t?slug=%ED%83%80…" */
+function tossTruckPath(slug: string): string {
+  return `/t?slug=${encodeURIComponent(slug)}`;
+}
+
+/**
+ * 토스 앱 안에서 트럭 한 대를 여는 딥링크. 앱인토스 빌드의 공유 링크는 이것을 감싸 만든다(lib/platform/toss.ts).
+ * "takoyaki-dalin" → "intoss://foodtruck-on/t?slug=takoyaki-dalin"
+ *
+ * 받는 쪽은 정적 공유 페이지 `/t?slug=`다(app/t/page.tsx). 슬러그는 풀어 둔 글자를 받아 여기서 한 번만 감싼다.
+ * 출시 전에는 `intoss://`가 열리지 않지만(샌드박스는 `intoss-private://`) 공유 코드는 늘 이 주소를 만든다(계획 4단계).
+ */
+export function tossDeepLink(slug: string): string {
+  return `intoss://${tossAppName}${tossTruckPath(slug)}`;
+}
+
+/**
+ * 토스 공유 링크에 붙일 미리보기 이미지의 절대 주소. 웹 배포본이 그리는 카카오톡 미리보기 이미지를 그대로 쓴다.
+ * "https://food-truck.cc/t/takoyaki-dalin/opengraph-image"
+ *
+ * 토스가 이미지를 가져가려면 `https://` 절대 주소여야 한다. 그래서 토스 빌드에도 NEXT_PUBLIC_SITE_URL에
+ * 웹 배포 주소를 넣는다. 비어 있어 `http://localhost`가 되면 이미지 없이 링크만 만든다(undefined).
+ * 토스 앱 Android 5.240.0 · iOS 5.239.0 이상에서만 이미지가 붙는다(SDK `Share.createLink`).
+ */
+export function shareOgImageUrl(slug: string): string | undefined {
+  const url = new URL(truckOgImage(slug).url, siteUrl);
+  return url.protocol === "https:" ? url.toString() : undefined;
 }
 
 /**
  * 손님에게 보낼 **웹** 링크. **브라우저에서만 부른다.**
- * "https://(지금 배포된 주소)/t/takoyaki-dalin"
+ * "takoyaki-dalin" → "https://(지금 배포된 주소)/t/takoyaki-dalin"
  *
  * 백엔드가 준 share_url을 그대로 복사하면 그 안의 도메인(명세 예시 `오늘어디서팔아요.kr`)으로 가서 링크가 죽는다.
- * NEXT_PUBLIC_SITE_URL이 있으면 그 주소를, 없으면 지금 열려 있는 주소를 쓴다.
+ * 그래서 슬러그만 떼어(shareSlugFrom) NEXT_PUBLIC_SITE_URL이 있으면 그 주소로, 없으면 지금 열려 있는 주소로 만든다.
  * (VERCEL_PROJECT_PRODUCTION_URL은 서버에서만 보여서 여기서는 못 쓴다)
  *
- * 앱인토스 빌드의 공유 링크(`intoss://`)는 4단계에서 따로 만든다. 그 전까지는 이 웹 링크를 그대로 쓴다.
+ * 앱인토스 빌드는 이 웹 링크를 공유하지 않는다. `intoss://` 링크만 공유한다(product-rules.md, 2026-12-15 확정)
+ * — tossDeepLink와 lib/platform/toss.ts의 createTossShareLink.
  */
-export function shareLinkFrom(shareUrl: string): string {
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin;
-  return new URL(webTruckPath(shareSlugFrom(shareUrl)), origin).toString();
+export function webShareLink(slug: string): string {
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+  return new URL(webTruckPath(slug), origin).toString();
 }

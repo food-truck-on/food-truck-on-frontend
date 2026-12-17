@@ -14,7 +14,7 @@
 | 1 정적 export | ✅ | 토스 빌드 정적 export, `/t?slug=` 공유 페이지, 웹 전용 라우트 `.web.tsx` 분리, `getTruckBySlug`, `truckPath` (PR #33, 2026-12-16) | `trailingSlash: true`는 0단계 딥링크 확인 뒤 확정 |
 | 2 약관 | 🟡 | `/terms` · `/privacy` · `/location-terms`, 시작·로그인·손님 위치 화면의 동의 안내, 빈칸이 남으면 `build:toss`가 멈추는 검사 (PR #36, #38, 2026-12-17~18). 이용약관은 빈칸 없음 | 백엔드 답 6개 (`legal.ts` `BACKEND_FACTS`). 위치기반서비스사업 신고 뒤 주소·신고번호 (사용자). 동의 방식 · 만 14세 미만 조항 법적 검토 (사용자). 앱인토스 콘솔에 약관 URL 등록 (사용자) |
 | 3 토스 로그인 | ⬜ | | 백엔드 작업 담당 · `POST /auth/social` 확장 합의 · mTLS 인증서 발급 (백엔드·사용자). 토스 로그인을 붙이면 개인정보처리방침에 토스 항목 추가 |
-| 4 공유 링크 | ⬜ | | 프론트 코드는 지금 할 수 있다(공유 정책은 2026-12-15 확정). 실제 열림 확인은 샌드박스 앱 |
+| 4 공유 링크 | 🟡 | 토스 빌드는 `intoss://` 링크만 공유: `tossDeepLink` · `createTossShareLink`(SDK `Share.createLink`) · 기기 공유 창 · SDK 복사, 링크를 만드는 동안 스켈레톤과 실패 시 "링크 다시 만들기". 웹은 복사 + 카카오 그대로. 웹 빌드에서 SDK 청크를 뺐다(`loadToss`) (2026-12-18) | 샌드박스 앱으로 확인: 공유 창과 메시지, 다른 폰에서 링크 열기, 진입 후 뒤로가기 종료, 공유 취소 시 오류 문구가 뜨는지, 클립보드 권한 (사용자). 토스 빌드에 `NEXT_PUBLIC_SITE_URL`(https 웹 주소) 넣기 (사용자) |
 | 5 위치 대체 | ⬜ | | 위치 없이 전체 목록을 주는 백엔드 변경 가능 여부와 시기 (백엔드). 안 되면 계획서의 차선책 |
 | 6 실행 환경 | ⬜ | | 핀치 줌 · 외부 링크(`openURL`)는 프론트만으로 지금 할 수 있다. `CORS_ORIGINS` (백엔드) · 브이월드 서비스 URL (사용자)은 0단계 Origin 확인 뒤 |
 
@@ -261,7 +261,7 @@ Authorization: Basic <base64>         // 디코딩해 콘솔 등록 값과 비�
 | 파일 | 변경 |
 |---|---|
 | `lib/site.ts` | `tossDeepLink(slug)`: `intoss://${APP_NAME}/t?slug=${encodeURIComponent(slug)}` |
-| `lib/platform/toss.ts` | `createTossShareLink(slug)`: `getTossShareLink(tossDeepLink(slug), ogImageUrl)`. `tossShare(message)`: `share({ message })`. `tossCopy(text)`: `setClipboardText` |
+| `lib/platform/toss.ts` | `createTossShareLink(slug)`: `getTossShareLink(tossDeepLink(slug), ogImageUrl)`. `tossShare(message)`: `share({ message })`. `tossCopy(text)`: `setClipboardText`. **구현(2026-12-18)**: 세 함수 모두 SDK 3.13.0에서 deprecated라 같은 네이티브 함수를 부르는 `Share.createLink({ path, ogImageUrl })` · `Share.sendMessage({ message })` · `Clipboard.setText(text)`를 썼다 |
 | `features/customer/share/shareText.ts` | `shareMessage(truckName, link)`: `"${truckName} 오늘 위치 보기\n${link}"` |
 | `features/owner/home/useShareLink.ts` | 인자를 `{ slug, truckName }`으로. 웹은 지금 그대로(복사 + 카카오). 토스는 `useQuery(queryKeys.tossShareLink(slug), { staleTime: Infinity })`로 링크를 만들고 `share()`·`copy()` 제공 |
 | `ShareCard.tsx`, `OpenDoneSheet.tsx` | 토스: "공유하기" + "링크 복사하기". 카카오 버튼과 `lib/kakao/share.ts`를 불러오지 않는다. 링크를 만드는 동안 스켈레톤, 실패하면 다시 시도 |

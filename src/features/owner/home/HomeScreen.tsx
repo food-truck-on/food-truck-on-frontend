@@ -19,7 +19,7 @@ import { closeSession, menuSummary, openSession, sessionActionMessage } from "@/
 import { isLocationRequiredError, setSessionHours } from "@/lib/api/locations";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
-import { shareLinkFrom, shareSlugFrom, truckPath } from "@/lib/site";
+import { shareSlugFrom, truckPath } from "@/lib/site";
 import { formatHours } from "@/lib/time";
 import { ClosedNotice } from "./ClosedNotice";
 import { HoursSheet } from "./HoursSheet";
@@ -185,7 +185,7 @@ export function HomeScreen() {
   const isOpen = session?.status === "open";
   const ready = session ? canOpen(session) : false;
   const hint = openHint(session);
-  const shareUrl = shareLinkFrom(truck.share_url);
+  const shareSlug = shareSlugFrom(truck.share_url);
 
   return (
     <main className={styles.screen}>
@@ -249,7 +249,7 @@ export function HomeScreen() {
       </ul>
 
       {isOpen ? (
-        <ShareCard link={shareUrl} previewPath={truckPath(shareSlugFrom(truck.share_url))} />
+        <ShareCard slug={shareSlug} truckName={truck.name} previewPath={truckPath(shareSlug)} />
       ) : null}
 
       {/*
@@ -314,7 +314,8 @@ export function HomeScreen() {
 
       <OpenDoneSheet
         open={openDone}
-        link={shareUrl}
+        slug={shareSlug}
+        truckName={truck.name}
         onClose={() => setOpenDone(false)}
       />
     </main>

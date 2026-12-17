@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SharedTruck } from "@/lib/api/types";
-import { shareDescription, shareTitle, statusLabel } from "./shareText";
+import { shareDescription, shareMessage, shareTitle, statusLabel } from "./shareText";
 
 function truck(overrides: Partial<SharedTruck> = {}): SharedTruck {
   return {
@@ -51,5 +51,13 @@ describe("카카오톡 미리보기 문구", () => {
       statusLabel(truck({ status })),
     );
     expect(labels).toEqual(["영업 중", "준비 중", "영업 종료", "오늘은 쉬어요"]);
+  });
+});
+
+describe("앱인토스 공유 메시지", () => {
+  it("첫 줄은 무엇을 여는지, 둘째 줄은 링크다", () => {
+    expect(shareMessage("타코야끼 달인", "https://toss.im/_m/abc")).toBe(
+      "타코야끼 달인 오늘 위치 보기\nhttps://toss.im/_m/abc",
+    );
   });
 });

@@ -112,7 +112,9 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 ## 앱인토스 (2026-12-15, 0단계 기반)
 
 - **플랫폼 분기 (`src/lib/platform/index.ts`)**: `NEXT_PUBLIC_PLATFORM === "toss"`일 때만 `isToss`가 `true`다. 콘솔 등록 앱 이름은 `foodtruck-on` (`NEXT_PUBLIC_TOSS_APP_NAME`).
-- **SDK 격리 (`src/lib/platform/toss.ts`)**: `@apps-in-toss/web-framework`(3.13.0)는 이 파일에서만 import한다. 다른 화면은 `isToss`일 때만 `await import("@/lib/platform/toss")`로 불러와 일반 웹 번들에 SDK가 들어가지 않게 한다.
+- **SDK 격리 (`src/lib/platform/toss.ts`)**: `@apps-in-toss/web-framework`(3.13.0)는 이 파일에서만 import한다. 다른 화면은 `isToss`일 때만 `await loadToss()`(`src/lib/platform/index.ts`)로 불러와 일반 웹 번들에 SDK가 들어가지 않게 한다.
+  - `import("@/lib/platform/toss")`를 화면에서 직접 쓰지 않는다. `loadToss()`는 환경 변수 식과 `import()`를 한 곳에 두어 웹 빌드가 그 import를 지운다. 화면에서 `isToss ? import(…)`로 쓰면 부르지 않는 SDK 청크가 웹 빌드에 남는다(2026-12-18, 빌드 산출물로 확인)
+  - 같은 이유로 `next.config.ts`의 `env`에 `NEXT_PUBLIC_PLATFORM`을 빈 문자열 기본값으로 둔다. 값이 없는 `NEXT_PUBLIC_` 변수는 코드에 박히지 않고 `process.env` 조회로 남아 상수로 접히지 않는다
 - **설정·빌드**: 루트 `apps-in-toss.config.ts`(`webBundleDir: "out"`)와 `npm run build:toss`(`scripts/build-toss.mjs`).
   `NEXT_PUBLIC_API_BASE_URL`이 비어 있으면 빌드를 멈춘다 — 목데이터가 든 번들이 나가지 않게. 로컬 시험은 `TOSS_ALLOW_MOCK=1 npm run build:toss`(`ait build`는 건너뛰고 `out/`만 만든다)
 - **정적 export (2026-12-16, 1단계)**: 앱인토스는 서버 렌더링을 허용하지 않는다(CSR · SSG만). 토스 빌드만 `output: "export"` · `trailingSlash: true` · `images.unoptimized`이고 `headers()`는 없다(next.config.ts). 웹 빌드는 그대로다.
@@ -129,11 +131,20 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
   - 링크와 동의 안내(`LegalLinks.tsx`): 시작 화면 아래에 세 링크, 로그인 버튼 아래에 "시작하면 이용약관과 위치기반서비스 이용약관에 동의하고 개인정보처리방침을 확인한 것으로 봐요", 손님 위치 안내 화면(`/nearby`) 버튼 아래에 "'내 위치로 찾기'를 누르면 위치기반서비스 이용약관에 동의한 것으로 봐요"
   - **위치정보법 (2026-12-18 사용자 결정 "필요하다")**: 손님 주변 찾기와 사장님 "현재 위치"가 개인위치정보를 쓴다. 위치를 쓰는 곳을 새로 만들면 위치기반서비스 이용약관과 동의 안내를 함께 고친다
   - 본문은 코드에서 확인한 사실로만 썼다(근거는 `privacy.ts` 머리 주석). 로그인 방식 · 저장 항목 · 외부 서비스가 바뀌면 함께 고친다. 토스 로그인(3단계)을 붙이면 로그인 항목과 처리 위탁에 토스를 더한다
+- **공유 링크 (2026-12-18, 4단계)**: 앱인토스 빌드는 `intoss://` 링크만 공유한다(product-rules.md "플랫폼"). 웹 빌드는 그대로 복사 + 카카오톡.
+  - `useShareLink({ slug, truckName }, onError)`(`features/owner/home/`)가 두 빌드를 가른다. 공유 카드(`ShareCard`)와 오픈 완료 시트(`OpenDoneSheet`)가 같이 쓴다
+  - 토스: `tossDeepLink(slug)`(`intoss://foodtruck-on/t?slug=…`, `lib/site.ts`)를 SDK `Share.createLink`로 감싸 공유 링크를 받는다(`createTossShareLink`). 링크는 `useQuery(queryKeys.tossShareLink(slug))`로 한 번만 만들고, 만드는 동안 스켈레톤 · 실패하면 "링크 다시 만들기"(`ShareLinkError`)
+  - 토스 버튼은 "공유하기"(주 버튼, 기기 공유 창 `Share.sendMessage`) + "링크 복사하기"(`Clipboard.setText`). 메시지는 `shareMessage` — "{가게 이름} 오늘 위치 보기" 다음 줄에 링크. 카카오 모듈(`lib/kakao/share.ts`)은 웹에서 누른 순간에만 불러온다
+  - SDK 3.13.0에서 `getTossShareLink` · `share` · `setClipboardText`는 deprecated다. 같은 네이티브 함수를 부르는 `Share.createLink` · `Share.sendMessage` · `Clipboard.setText`를 쓴다
+  - 미리보기 이미지는 웹 배포본의 `/t/{slug}/opengraph-image`를 절대 주소로 붙인다(`shareOgImageUrl`). **토스 빌드에도 `NEXT_PUBLIC_SITE_URL`에 웹 주소(https)를 넣는다.** https가 아니면 이미지 없이 링크만 만든다. 토스 앱 Android 5.240.0 · iOS 5.239.0 미만은 이미지 없이 만든다(SDK가 알아서 고른다)
+  - 일반 브라우저로 토스 빌드를 열면 링크 만들기가 실패해 "공유 링크를 만들지 못했어요"가 보인다. 정상이다
 - **일반 브라우저에서 SDK 호출 결과 (SDK 3.13.0 소스 확인)**: `import` 자체는 부수효과가 없지만, 상수 함수(`getOperationalEnvironment` 등)는 `window.__appsInTossConstants`가 없어 `TypeError`를, 비동기 브리지 함수(`appLogin` 등)는 `window.ReactNativeWebView == null` 검사에서 `Error("apps-in-toss 웹뷰 환경이 아니에요…")`를 동기적으로 던진다.
 - **샌드박스 앱·콘솔 QR 확인 대기 (1단계 정적 export 이후 실기 확인)**:
   - `intoss://foodtruck-on/t?slug=abc` 진입 시 웹뷰가 `/t?slug=abc`로 열리는지 (`t.html` vs `t/index.html` → `trailingSlash` 결정)
   - 내비게이션 바 뒤로가기(`withBackButton: true`)가 브라우저 history를 따라가는지
   - 토스 웹뷰의 실제 `window.location.origin` 값 (CORS·브이월드 출처 등록용)
+  - (4단계) "공유하기"를 누르면 기기 공유 창이 뜨고 메시지에 토스 링크가 들어 있는지, 공유 창을 닫으면(취소) SDK가 실패로 돌려주는지 — 실패로 오면 "공유 창을 열지 못했어요"가 잘못 뜬다
+  - (4단계) 다른 폰에서 그 링크를 누르면 토스에서 해당 트럭이 열리고 뒤로가기는 종료인지. 처음 복사할 때 클립보드 권한을 묻는지
 
 ## 폴더 구조
 
