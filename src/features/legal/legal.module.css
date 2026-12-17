@@ -1,0 +1,96 @@
+/*
+ * 이용약관 · 개인정보처리방침(app/terms, app/privacy) — 피그마에 없는 화면이라 토큰과 기존 글자 위계로만 만들었다(2026-12-17).
+ * 오래 읽는 글이라 본문은 --text-default로 둔다. 보조색(--text-secondary)으로 길게 쓰면 읽기 힘들다.
+ */
+.screen {
+  flex: 1;
+
+  padding: var(--space-6) var(--space-4) var(--space-7);
+
+  background: var(--bg-surface);
+}
+
+.doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  font: var(--font-title);
+  color: var(--text-default);
+}
+
+.date {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  font: var(--font-body-strong);
+  color: var(--text-default);
+}
+
+.paragraph {
+  font: var(--font-body);
+  color: var(--text-default);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  padding-left: var(--space-5);
+
+  font: var(--font-body);
+  color: var(--text-default);
+
+  list-style: disc;
+}
+
+/* 아직 받지 못한 사실. 배포 전에 채워야 하므로 눈에 띄게 둔다(legal.ts pending) */
+.pending {
+  padding: 0 var(--space-1);
+
+  border-radius: var(--space-1);
+  background: var(--brand-primary-subtle);
+  color: var(--brand-primary-text);
+}
+
+/* 시작 · 로그인 화면 아래의 약관 링크 */
+.links {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+
+  font: var(--font-caption);
+  color: var(--text-secondary);
+}
+
+/* 링크는 색이 아니라 밑줄로 알린다(design-system.md "상태") */
+.link {
+  text-decoration: underline;
+}
+
+.consent {
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}

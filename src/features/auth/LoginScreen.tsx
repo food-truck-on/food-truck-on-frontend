@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
+import { LoginConsent } from "@/features/legal/LegalLinks";
 import { realApi } from "@/lib/api/client";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { authorizeUrl, PROVIDER_NAME } from "@/lib/auth/social";
@@ -86,6 +87,8 @@ export function LoginScreen() {
         <p className={styles.status} role="status">
           {leaving ? `${PROVIDER_NAME[leaving]} 로그인 화면으로 이동하고 있어요` : ""}
         </p>
+
+        <LoginConsent />
 
         {/* 목 로그인일 때만. 데모에서 실제 계정을 넣어도 되는지 망설이지 않게 미리 말해 둔다 */}
         {realApi ? null : (
