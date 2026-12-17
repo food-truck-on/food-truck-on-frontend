@@ -122,6 +122,11 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
   - 메타데이터 라우트(`robots.ts` · `icon.tsx` · `apple-icon.tsx`)는 `export const dynamic = "force-static"`이 있어야 토스 빌드가 통과한다
   - 공유 페이지는 정적판 `/t?slug=`(`app/t/page.tsx`)가 맡는다. 사장님 홈의 "내 가게 페이지 미리보기"는 빌드에 맞는 경로로 간다(`lib/site.ts` `truckPath`)
   - 토스 빌드에는 로그인 콜백이 없어서 **3단계(토스 로그인) 전까지 토스 빌드에서는 로그인할 수 없다**
+  - `npm run build:toss`는 시작할 때 `.next-e2e/types`를 지운다. `tsconfig.json`이 그 폴더도 검사하는데 웹 빌드 타입이라 `npm run e2e` 뒤에 토스 빌드가 타입 검사에서 실패했다(2026-12-17)
+- **약관 (2026-12-17, 2단계)**: `/terms` · `/privacy`는 정적 페이지로 두 빌드에 모두 있다. 본문은 `features/legal/terms.ts` · `privacy.ts`, 화면은 `LegalDocument`.
+  - 아직 받지 못한 사실(운영자 이름 · 연락처 · 시행일 · 백엔드 확인 사항)은 `features/legal/legal.ts`에 `pending("무엇")`으로 둔다. 화면에 "확인 필요: 무엇"이 강조돼 보이고, `npm run build:toss`는 이 표시가 남으면 `ait build` 전에 멈춘다. 문장을 지어내 채우지 않는다
+  - 시작 화면 아래에 두 링크(`LegalLinks`), 로그인 버튼 아래에 "시작하면 이용약관에 동의하고 개인정보처리방침을 확인한 것으로 봐요"(`LoginConsent`)
+  - 본문은 코드에서 확인한 사실로만 썼다(근거는 `privacy.ts` 머리 주석). 로그인 방식 · 저장 항목 · 외부 서비스가 바뀌면 함께 고친다. 토스 로그인(3단계)을 붙이면 로그인 항목과 처리 위탁에 토스를 더한다
 - **일반 브라우저에서 SDK 호출 결과 (SDK 3.13.0 소스 확인)**: `import` 자체는 부수효과가 없지만, 상수 함수(`getOperationalEnvironment` 등)는 `window.__appsInTossConstants`가 없어 `TypeError`를, 비동기 브리지 함수(`appLogin` 등)는 `window.ReactNativeWebView == null` 검사에서 `Error("apps-in-toss 웹뷰 환경이 아니에요…")`를 동기적으로 던진다.
 - **샌드박스 앱·콘솔 QR 확인 대기 (1단계 정적 export 이후 실기 확인)**:
   - `intoss://foodtruck-on/t?slug=abc` 진입 시 웹뷰가 `/t?slug=abc`로 열리는지 (`t.html` vs `t/index.html` → `trailingSlash` 결정)
@@ -160,6 +165,8 @@ App Router와 충돌한다. 라우트 화면은 전부 `src/app/` 아래에 둔�
 | `/nearby` | `app/nearby/page.tsx` | 손님 — 주변 트럭 지도 + 목록 + 상세 시트. 로그인 불필요. 하단 탭 없음. 목데이터 (2026-11-30 구현) |
 | `/t/:slug` | `app/t/[slug]/page.web.tsx` | **공유 링크로 들어오는 단일 트럭 페이지. 로그인 불필요.** 서버가 그린다(카카오톡 미리보기). **웹 빌드에만 있다** |
 | `/t?slug=` | `app/t/page.tsx` | 같은 트럭 페이지의 정적판. 쿼리로 받은 슬러그로 브라우저가 트럭을 부른다. 앱인토스 빌드의 공유 페이지 (2026-12-16 추가) |
+| `/terms` | `app/terms/page.tsx` | 이용약관. 시작 화면 · 로그인 화면에서 링크. 앱인토스 콘솔에 등록하는 주소 (2026-12-17 추가) |
+| `/privacy` | `app/privacy/page.tsx` | 개인정보처리방침. 시작 화면 · 로그인 화면에서 링크. 앱인토스 콘솔에 등록하는 주소 (2026-12-17 추가) |
 | `/dev/components` | `app/dev/components/page.tsx` | 공통 컴포넌트·토큰 확인용. **개발 전용 — 개발 서버에서만 열린다** |
 | `/dev/shortcuts` | `app/dev/shortcuts/page.tsx` | 화면·목데이터 상황 바로가기, 목 로그아웃. **개발 전용 — 개발 서버에서만 열린다** (2026-11-05 추가) |
 

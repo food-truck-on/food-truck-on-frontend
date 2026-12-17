@@ -6,7 +6,7 @@ import { expectNoHorizontalOverflow, loginAsOwner } from "./helpers";
  * 눈으로 보던 것을 기계로 본다. 글자가 잘리는지 같은 모양 문제는 여전히 눈으로 확인한다.
  */
 
-const CUSTOMER_PAGES = ["/", "/login", "/t/takoyaki-dalin", "/t/no-such-truck", "/t?slug=takoyaki-dalin", "/nearby", "/nearby?at=hongdae"];
+const CUSTOMER_PAGES = ["/", "/login", "/t/takoyaki-dalin", "/t/no-such-truck", "/t?slug=takoyaki-dalin", "/nearby", "/nearby?at=hongdae", "/terms", "/privacy"];
 const OWNER_PAGES = ["/owner", "/owner?session=open", "/owner?session=closed", "/owner/location", "/owner/menu"];
 
 for (const path of CUSTOMER_PAGES) {
