@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon/Icon";
 import skeleton from "@/components/Skeleton/skeleton.module.css";
 import { LoadError } from "@/components/StateMessage/LoadError";
 import { StateMessage } from "@/components/StateMessage/StateMessage";
+import { LocationConsent } from "@/features/legal/LegalLinks";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { DEFAULT_CENTER, useMapStatus } from "@/lib/map/vworld";
 import { realApi } from "@/lib/api/client";
@@ -388,6 +389,8 @@ function AskLocation({ onAllow, onSkip }: { onAllow: () => void; onSkip: () => v
             ? "주변 트럭은 내 위치를 기준으로 찾아요. 위치를 켜야 트럭이 보여요"
             : "위치를 켜지 않아도 트럭은 볼 수 있어요. 거리만 빠져요"}
         </p>
+        {/* 위치정보법 — 위치를 쓰기 직전에 약관을 알리고 동의를 받는다(2026-12-18, features/legal/LegalLinks.tsx) */}
+        <LocationConsent />
       </div>
     </main>
   );

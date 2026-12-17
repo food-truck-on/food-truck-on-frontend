@@ -73,11 +73,12 @@
   color: var(--brand-primary-text);
 }
 
-/* 시작 · 로그인 화면 아래의 약관 링크 */
+/* 시작 화면 아래의 약관 링크. 세 개라 360px에서는 두 줄로 넘어간다 */
 .links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 
   font: var(--font-caption);
   color: var(--text-secondary);

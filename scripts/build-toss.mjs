@@ -47,7 +47,7 @@ run("npx next build");
  * 아직 받지 못한 사실(운영자 이름 · 연락처 · 백엔드 확인 사항)을 features/legal/legal.ts에 `pending(...)`으로 두는데,
  * 그대로 검수에 나가면 빈칸이 든 약관이 나간다. 표시 글자는 legal.ts의 PENDING_LABEL과 같다.
  */
-const LEGAL_PAGES = ["out/terms/index.html", "out/privacy/index.html"];
+const LEGAL_PAGES = ["out/terms/index.html", "out/privacy/index.html", "out/location-terms/index.html"];
 const PENDING_MARK = "확인 필요:";
 const unfinished = LEGAL_PAGES.filter((page) => {
   try {

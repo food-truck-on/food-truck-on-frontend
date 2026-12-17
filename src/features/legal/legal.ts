@@ -1,5 +1,6 @@
 /**
- * 이용약관 · 개인정보처리방침(app/terms, app/privacy)이 같이 쓰는 타입과 사실 값. (2026-12-17, 앱인토스 2단계)
+ * 이용약관 · 개인정보처리방침 · 위치기반서비스 이용약관(app/terms, app/privacy, app/location-terms)이
+ * 같이 쓰는 타입과 사실 값. (2026-12-17, 앱인토스 2단계)
  *
  * **아직 받지 못한 사실은 `pending("무엇")`으로 둔다.** 화면에는 "확인 필요: 무엇"이 눈에 띄게 표시되고,
  * 앱인토스 빌드(`npm run build:toss`)는 이 표시가 남아 있으면 멈춘다(scripts/build-toss.mjs).
@@ -59,13 +60,24 @@ export function pendingItems(doc: LegalDoc): string[] {
 }
 
 /**
- * 운영 주체 — 사용자에게 받을 값(2026-12-17 기준 아직 없음).
- * 시행일은 두 문서가 같이 쓴다. 한쪽만 고칠 때는 문서별로 따로 둔다.
+ * 운영 주체(2026-12-18 사용자 확정). 공개 페이지와 레포에 그대로 나간다.
+ * - 개인정보 보호책임자 · 위치정보관리책임자는 한 사람으로 둔다. 문의 메일의 주인이라 정예진
+ * - 시행일은 세 문서가 같이 쓴다. 한 문서만 고칠 때는 문서별로 따로 둔다
  */
 export const OPERATOR = {
-  name: pending("운영자 이름"),
-  contact: pending("문의 연락처"),
-  effectiveDate: pending("시행일"),
+  name: "김세중, 정예진",
+  privacyOfficer: "정예진",
+  contact: "yejin010123@gmail.com",
+  effectiveDate: "2026년 12월 18일",
+};
+
+/**
+ * 위치정보법 때문에 위치기반서비스 이용약관(app/location-terms)에 적어야 하는 사업자 정보(2026-12-18, 사용자가 "필요하다"고 정함).
+ * 신고는 운영자가 직접 한다. 신고하면서 정한 주소와 받은 신고번호를 넣는다.
+ */
+export const LOCATION_BUSINESS = {
+  address: pending("사업자 주소(위치기반서비스사업 신고에 쓴 주소)"),
+  reportNumber: pending("위치기반서비스사업 신고번호"),
 };
 
 /**
@@ -83,4 +95,6 @@ export const BACKEND_FACTS = {
   legalRetention: pending("탈퇴 뒤에도 법령에 따라 따로 보관하는 정보가 있는지"),
   /** Railway 서버·DB가 있는 나라. 해외면 국외 이전 항목과 토스 콘솔 동의문이 필요하다 */
   serverRegion: pending("서버와 데이터베이스가 있는 나라(Railway 리전)"),
+  /** 위치정보법은 위치정보 이용·제공 사실 확인자료를 시스템에 자동으로 기록·보존하라고 한다. 어떻게 남기는지와 기간 */
+  locationAuditLog: pending("위치정보 이용·제공 사실 확인자료를 자동으로 남기는 방법과 보관 기간"),
 };
