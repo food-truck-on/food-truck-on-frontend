@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/Button/Button";
 import styles from "@/features/auth/auth.module.css";
-import { LegalLinks } from "@/features/legal/LegalLinks";
 
 /**
  * 시작 화면 — 피그마 온보딩 `01 스플래시` + `02 역할 선택`을 한 장으로 합쳤다.
@@ -36,8 +35,6 @@ export default function StartPage() {
         <p className={styles.caption}>
           손님은 로그인 없이 볼 수 있어요. 사장님이 보낸 링크로도 바로 열려요
         </p>
-
-        <LegalLinks />
 
         {/* 개발 서버에서만 보인다. /dev 화면도 같은 조건으로 배포 주소에서는 막혀 있다(app/dev/layout.tsx) */}
         {process.env.NODE_ENV === "development" ? (
