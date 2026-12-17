@@ -1,19 +1,22 @@
 import {
   Clipboard,
+  Device,
   getOperationalEnvironment,
   getPlatformOS,
   getSchemeUri,
   getTossAppVersion,
   Share,
 } from "@apps-in-toss/web-framework";
+import { isTossWebView } from "@/lib/platform";
 import { shareOgImageUrl, tossDeepLink } from "@/lib/site";
 
 /**
  * `@apps-in-toss/web-framework`(3.13.0)를 import하는 유일한 파일.
  *
- * 다른 파일은 `isToss`일 때만 `await loadToss()`(lib/platform/index.ts)로 불러와
- * 일반 웹 빌드 번들에 토스 SDK가 섞이지 않게 한다. 직접 `import("@/lib/platform/toss")`를 쓰면
- * 부르지 않는 청크로나마 웹 빌드에 SDK가 남는다(2026-12-18 확인).
+ * 다른 파일은 토스 빌드일 때만 `await import("@/lib/platform/toss")`로 불러와
+ * 일반 웹 빌드 번들에 토스 SDK가 섞이지 않게 한다. 그 `import()` 바로 앞의 조건은
+ * `process.env.NEXT_PUBLIC_PLATFORM === "toss"`를 같은 파일에서 직접 비교한다 — `isToss`를 import해 쓰면
+ * 번들러가 import를 잘라내지 못해 웹 빌드에 SDK 청크가 남는다(docs/frontend.md "SDK 격리", 2026-12-18).
  *
  * 일반 브라우저에서 SDK 상수 함수(`getOperationalEnvironment` 등)를 부르면
  * `window.__appsInTossConstants`가 없어 `TypeError`가 나고,
@@ -28,14 +31,6 @@ export type TossEnvironmentInfo = {
   appVersion: string | null;
   schemeUri: string | null;
 };
-
-/** 현재 페이지가 앱인토스 ReactNativeWebView 안에서 돌고 있는가 */
-export function isTossWebView(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    Boolean((window as Window & { ReactNativeWebView?: unknown }).ReactNativeWebView)
-  );
-}
 
 function safeCall<T>(fn: () => T): T | null {
   try {
@@ -55,6 +50,19 @@ export function readTossEnvironment(): TossEnvironmentInfo {
     appVersion: safeCall(getTossAppVersion),
     schemeUri: safeCall(getSchemeUri),
   };
+}
+
+/**
+ * 앱 밖 주소(카카오맵 길찾기 등)를 기기의 기본 브라우저나 해당 앱에서 연다(6단계, 2026-12-18).
+ * 토스 웹뷰에서는 `target="_blank"`가 새 창을 띄운다는 보장이 없어 SDK로 넘긴다.
+ *
+ * SDK 3.13.0 타입: `Device.openURL: (url: string) => Promise<void>`.
+ * 최상위 `openURL`도 같은 함수지만 deprecated라 `Device.openURL`을 쓴다.
+ * 일반 브라우저에서는 SDK가 동기적으로 `Error`를 던진다. async 함수라 그것도 거부(reject)로 바뀐다 —
+ * 부르는 쪽은 `catch` 하나로 실패를 받는다.
+ */
+export async function openExternalURL(url: string): Promise<void> {
+  await Device.openURL(url);
 }
 
 /*

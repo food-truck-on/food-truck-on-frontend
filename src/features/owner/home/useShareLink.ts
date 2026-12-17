@@ -3,7 +3,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { shareMessage } from "@/features/customer/share/shareText";
-import { isToss, loadToss } from "@/lib/platform";
+import { isToss } from "@/lib/platform";
 import { queryKeys } from "@/lib/query/keys";
 import { screenState } from "@/lib/query/screenState";
 import { webShareLink } from "@/lib/site";
@@ -15,6 +15,20 @@ import { webShareLink } from "@/lib/site";
 export const SHARE_BUTTON = isToss
   ? ({ label: "공유하기", variant: "primary" } as const)
   : ({ label: "카카오톡으로 공유하기", variant: "kakao" } as const);
+
+/**
+ * 토스 SDK 모듈을 불러온다. 앱인토스 빌드에서만 부른다.
+ * 조건은 `isToss`가 아니라 환경 변수를 **이 파일에서** 직접 비교한다 — 그래야 웹 빌드가 아래 import를 잘라내
+ * SDK 청크가 생기지 않는다(docs/frontend.md "SDK 격리").
+ *
+ * 삼항식으로 쓴다. `if (…) throw` 다음 줄에 `import()`를 두면 호출은 지워져도 부르는 곳 없는 SDK 청크가
+ * 웹 빌드에 남았다(2026-12-18 빌드 산출물로 확인).
+ */
+function tossSdk(): Promise<typeof import("@/lib/platform/toss")> {
+  return process.env.NEXT_PUBLIC_PLATFORM === "toss"
+    ? import("@/lib/platform/toss")
+    : Promise.reject(new Error("앱인토스 빌드에서만 토스 SDK를 불러온다"));
+}
 
 type Target = {
   /** 공유할 트럭의 슬러그. 풀어 둔(디코딩한) 글자다(lib/site.ts shareSlugFrom) */
@@ -49,7 +63,7 @@ export function useShareLink({ slug, truckName }: Target, onError: (message: str
     // 웹 빌드는 부르지 않는다. isToss는 빌드할 때 정해지는 값이다
     queryFn: isToss
       ? async () => {
-          const { createTossShareLink } = await loadToss();
+          const { createTossShareLink } = await tossSdk();
           return createTossShareLink(slug);
         }
       : skipToken,
@@ -65,7 +79,7 @@ export function useShareLink({ slug, truckName }: Target, onError: (message: str
     if (!link) return false;
     try {
       if (isToss) {
-        const { tossCopy } = await loadToss();
+        const { tossCopy } = await tossSdk();
         await tossCopy(link);
       } else {
         await navigator.clipboard.writeText(link);
@@ -84,7 +98,7 @@ export function useShareLink({ slug, truckName }: Target, onError: (message: str
     setSharing(true);
     try {
       if (isToss) {
-        const { tossShare } = await loadToss();
+        const { tossShare } = await tossSdk();
         await tossShare(shareMessage(truckName, link));
       } else {
         const { shareToKakao } = await import("@/lib/kakao/share");
