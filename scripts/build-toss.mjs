@@ -26,6 +26,16 @@ if (!env.NEXT_PUBLIC_API_BASE_URL && !allowMock) {
   process.exit(1);
 }
 
+/*
+ * 토스 공유 링크의 미리보기 이미지는 웹 배포본(NEXT_PUBLIC_SITE_URL)의 /t/{slug}/opengraph-image다(2026-12-18, 4단계).
+ * https 주소가 아니면 이미지 없이 링크만 만든다(lib/site.ts shareOgImageUrl). 공유는 되니 멈추지는 않고 알린다.
+ */
+if (!env.NEXT_PUBLIC_SITE_URL?.startsWith("https://")) {
+  console.warn(
+    "[build:toss] NEXT_PUBLIC_SITE_URL이 https 웹 주소가 아니라 토스 공유 링크에 미리보기 이미지가 붙지 않는다. 예: https://food-truck.cc",
+  );
+}
+
 function run(command) {
   console.log(`[build:toss] ${command}`);
   const result = spawnSync(command, { stdio: "inherit", shell: true, env });

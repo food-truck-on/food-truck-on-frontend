@@ -36,6 +36,15 @@
   border-radius: var(--space-3);
 }
 
+/* 링크를 만드는 동안 주소 한 줄 자리. 바탕과 깜빡임은 components/Skeleton의 bone이 맡는다 */
+.linkSkeleton {
+  display: block;
+  width: 80%;
+  height: var(--font-caption-line);
+
+  border-radius: var(--space-1);
+}
+
 .actions {
   display: flex;
   flex-direction: column;
