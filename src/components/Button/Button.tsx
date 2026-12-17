@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { isToss } from "@/lib/platform";
 import styles from "./Button.module.css";
+import { TossExternalLink } from "./TossExternalLink";
 
 export type ButtonVariant = "primary" | "secondary" | "kakao" | "google";
 
@@ -24,7 +26,10 @@ type ActionProps = CommonProps &
 type LinkProps = CommonProps & {
   /** 주면 버튼 모양의 **링크**가 된다. 누르면 다른 화면으로 간다 */
   href: string;
-  /** 앱 밖으로 나가는 링크(카카오맵 길찾기 등). 새 창으로 연다 */
+  /**
+   * 앱 밖으로 나가는 링크(카카오맵 길찾기 등). 웹은 새 창으로 연다.
+   * 토스 빌드는 웹뷰 안에서 SDK `openURL`로 연다(`TossExternalLink`)
+   */
   external?: boolean;
 };
 
@@ -48,6 +53,13 @@ export function Button({ variant = "primary", block = false, children, ...rest }
     .join(" ");
 
   if (rest.href !== undefined) {
+    if (rest.external && isToss) {
+      return (
+        <TossExternalLink className={className} href={rest.href}>
+          {children}
+        </TossExternalLink>
+      );
+    }
     return rest.external ? (
       <a className={className} href={rest.href} target="_blank" rel="noopener noreferrer">
         {children}

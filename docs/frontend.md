@@ -112,7 +112,15 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 ## 앱인토스 (2026-12-15, 0단계 기반)
 
 - **플랫폼 분기 (`src/lib/platform/index.ts`)**: `NEXT_PUBLIC_PLATFORM === "toss"`일 때만 `isToss`가 `true`다. 콘솔 등록 앱 이름은 `foodtruck-on` (`NEXT_PUBLIC_TOSS_APP_NAME`).
-- **SDK 격리 (`src/lib/platform/toss.ts`)**: `@apps-in-toss/web-framework`(3.13.0)는 이 파일에서만 import한다. 다른 화면은 `isToss`일 때만 `await import("@/lib/platform/toss")`로 불러와 일반 웹 번들에 SDK가 들어가지 않게 한다.
+- **SDK 격리 (`src/lib/platform/toss.ts`)**: `@apps-in-toss/web-framework`(3.13.0)는 이 파일에서만 import한다. 다른 화면은 토스 빌드일 때만 `await import("@/lib/platform/toss")`로 불러와 일반 웹 번들에 SDK가 들어가지 않게 한다.
+  - **그 `import()` 바로 앞의 조건은 `process.env.NEXT_PUBLIC_PLATFORM === "toss"`로 같은 파일에서 직접 비교한다(2026-12-18).** `isToss`를 import해 조건으로 쓰면 런타임에는 불리지 않아도 번들러가 import를 잘라내지 못해 웹 빌드에 SDK 청크가 생긴다. 화면을 그릴지 말지 같은 다른 분기는 `isToss`를 그대로 쓴다
+  - 웹 빌드에서도 이 비교가 상수로 접히도록 `next.config.ts`의 `env`가 `NEXT_PUBLIC_PLATFORM`을 빈 값으로 박는다. 값이 없는 `NEXT_PUBLIC_` 변수는 Next가 코드에 박지 않는다
+  - 확인: 웹 빌드 뒤 `grep -rl __appsInTossConstants .next/static`이 아무것도 내지 않아야 한다
+  - 웹뷰 안인지(`isTossWebView()`)는 SDK 없이 `src/lib/platform/index.ts`에서 동기적으로 본다. SDK 브리지가 호출 전에 보는 조건(`window.ReactNativeWebView`)과 같다
+- **실행 환경 (2026-12-18, 6단계)**:
+  - 핀치 줌: 토스 빌드만 `viewport`에 `maximumScale: 1` · `userScalable: false`(`app/layout.tsx`). 웹은 접근성 때문에 확대를 막지 않는다. Leaflet 지도의 두 손가락 확대가 계속 되는지는 토스 실기기에서 확인한다
+  - 외부 링크: `Button`의 `external`은 토스 빌드에서 `TossExternalLink`로 그린다. 앱인토스 웹뷰 안이면 기본 이동을 막고 SDK `Device.openURL(href)`(`toss.ts` `openExternalURL`)로 연다. 웹뷰가 아니면 막지 않아 웹과 같은 `target="_blank"` 링크이고, SDK 호출이 실패하면 `window.open(href, "_blank")`로 연다. 앱 밖으로 나가는 링크는 이 `Button`을 거친다 — `<a target="_blank">`를 따로 쓰지 않는다
+  - 토스 Origin의 `CORS_ORIGINS`(백엔드) · 브이월드 서비스 URL 등록은 0단계에서 실제 Origin을 확인한 뒤에 한다
 - **설정·빌드**: 루트 `apps-in-toss.config.ts`(`webBundleDir: "out"`)와 `npm run build:toss`(`scripts/build-toss.mjs`).
   `NEXT_PUBLIC_API_BASE_URL`이 비어 있으면 빌드를 멈춘다 — 목데이터가 든 번들이 나가지 않게. 로컬 시험은 `TOSS_ALLOW_MOCK=1 npm run build:toss`(`ait build`는 건너뛰고 `out/`만 만든다)
 - **정적 export (2026-12-16, 1단계)**: 앱인토스는 서버 렌더링을 허용하지 않는다(CSR · SSG만). 토스 빌드만 `output: "export"` · `trailingSlash: true` · `images.unoptimized`이고 `headers()`는 없다(next.config.ts). 웹 빌드는 그대로다.
