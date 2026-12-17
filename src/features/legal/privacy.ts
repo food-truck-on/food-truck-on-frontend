@@ -12,6 +12,8 @@ import { BACKEND_FACTS, OPERATOR, type LegalDoc } from "./legal";
  *   가까운 트럭을 찾으려고 위도·경도를 서버에 보낸다(lib/api/nearby.ts)
  * - 기기 저장: 로그인 토큰은 localStorage, 로그인 확인용 임시값은 sessionStorage(lib/auth/session.ts · social.ts).
  *   로그아웃하면 지운다. 분석·광고 도구는 없다
+ * - 사장님 위치: 위치 정하기의 "현재 위치"를 눌러야 읽고, 주소로 바꾸려고 브이월드 주소 변환으로 보낸다(features/owner/location/LocationScreen.tsx)
+ * - 위치정보의 자세한 처리는 위치기반서비스 이용약관(locationTerms.ts)에 둔다
  * - 외부: 브이월드 지도(lib/map/vworld.ts), 카카오맵 길찾기 — 트럭 위치만 넘긴다(features/customer/directions.ts)
  * - 탈퇴 화면은 없다. 로그아웃만 있다(features/owner/home/LogoutButton.tsx)
  *
@@ -33,6 +35,7 @@ export const privacy: LegalDoc = {
           list: [
             `로그인 계정 정보: 카카오 또는 구글 계정의 회원 식별값, 닉네임, ${BACKEND_FACTS.loginFields} — 로그인과 본인 확인에 씁니다.`,
             "가게 정보: 트럭 이름, 영업 위치(주소와 좌표), 자주 가는 장소, 영업시간, 메뉴 이름·가격·품절 여부 — 손님에게 오늘 영업 정보를 보여 주는 데 씁니다.",
+            '위치 정보: 영업 위치를 정할 때 "현재 위치"를 누르고 위치 권한을 허용한 경우에만 기기의 현재 위치를 읽어 주소로 바꿉니다.',
           ],
         },
         "사장님이 올린 가게 정보는 서비스의 목적상 공유 링크와 주변 트럭 화면에서 누구나 볼 수 있습니다.",
@@ -43,6 +46,7 @@ export const privacy: LegalDoc = {
             '위치 정보: "내 위치로 찾기"를 누르고 위치 권한을 허용한 경우에만 기기의 현재 위치(위도·경도)를 읽어, 가까운 트럭을 찾도록 서버에 보냅니다. 화면에 들어올 때와 새로고침할 때만 읽고, 계속 따라가지 않습니다.',
           ],
         },
+        "위치 정보를 처리하는 자세한 방법은 위치기반서비스 이용약관을 따릅니다.",
         `서비스를 이용하는 과정에서 접속 IP, 접속 시각, 브라우저 종류 같은 기록이 생길 수 있습니다. ${BACKEND_FACTS.accessLogs}`,
       ],
     },
@@ -83,7 +87,7 @@ export const privacy: LegalDoc = {
         {
           list: [
             "로그인: 사장님 로그인은 카카오·구글 화면에서 이루어지고, 각 회사의 개인정보처리방침이 적용됩니다.",
-            "지도: 지도를 보여 주려고 브라우저가 브이월드(국토교통부)에서 지도 이미지를 받아 옵니다.",
+            "지도: 지도를 보여 주려고 브라우저가 브이월드(국토교통부)에서 지도 이미지를 받아 옵니다. 사장님이 \"현재 위치\"를 누르면 주소로 바꾸려고 그 위치를 브이월드 주소 변환 서비스로 보냅니다.",
             "길찾기: 길찾기를 누르면 트럭의 위치만 담아 카카오맵을 엽니다. 손님의 위치는 넘기지 않습니다.",
           ],
         },
@@ -134,7 +138,7 @@ export const privacy: LegalDoc = {
       heading: "10. 개인정보 보호책임자",
       body: [
         "개인정보 처리에 관한 문의, 불만, 피해 구제는 아래로 연락해 주세요.",
-        { list: [`책임자: ${OPERATOR.name}`, `연락처: ${OPERATOR.contact}`] },
+        { list: [`책임자: ${OPERATOR.privacyOfficer}`, `연락처: ${OPERATOR.contact}`] },
       ],
     },
     {
