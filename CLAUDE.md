@@ -37,7 +37,6 @@ npm run typecheck   # 타입 검사만 (next typegen + tsc, 빌드 없이)
 npm test            # 순수 함수 테스트(Vitest). 시각 계산·거리·오픈 조건 등을 고쳤으면 실행한다
 npm run e2e         # E2E(Playwright). 목데이터 빌드를 360px 브라우저로 누르며 흐름을 본다. 화면·흐름을 고쳤으면 실행한다
 npm run cf:check    # Cloudflare 배포 점검 — OpenNext 빌드 후 업로드 없이 wrangler 설정·번들만 확인
-npm run build:toss  # 앱인토스 미니앱 빌드 — 정적 export(out/) 후 ait build. 백엔드 주소가 없으면 멈춘다(목데이터 시험은 TOSS_ALLOW_MOCK=1)
 ```
 
 - Cloudflare 배포는 Workers Builds(깃 연동)가 한다. 설정은 `wrangler.jsonc` · `open-next.config.ts` · `scripts/build.mjs`.

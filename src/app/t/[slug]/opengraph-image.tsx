@@ -4,7 +4,6 @@ import {
   statusLabel,
 } from "@/features/customer/share/shareText";
 import { getSharedTruck } from "@/lib/api/customer";
-import { OG_IMAGE_SIZE } from "@/lib/og/image";
 import { loadJuaSubset } from "@/lib/og/font";
 import { scaled, token } from "@/lib/og/tokens";
 import { formatHours } from "@/lib/time";
@@ -13,12 +12,6 @@ import { siteName } from "@/lib/site";
 /*
  * 카카오톡 미리보기 이미지 (/t/:slug/opengraph-image).
  * product-rules.md: 미리보기 카드에 **트럭 이름 + 오늘 위치 + 영업 상태**가 담겨야 한다.
- *
- * **메타데이터 파일(`opengraph-image.tsx`)이 아니라 라우트 핸들러다(2026-12-16).**
- * 웹에서만 쓰는 파일은 이름 끝을 `.web.tsx`로 두는데(next.config.ts pageExtensions),
- * Next는 `opengraph-image.web.tsx`를 미리보기 이미지로 알아보지 못하고 `/opengraph-image.web`이라는 주소로 만들었다.
- * 그래서 같은 주소(`/t/:slug/opengraph-image`)에 라우트 핸들러로 두고, `og:image` 태그는 페이지의
- * generateMetadata가 직접 붙인다(app/t/[slug]/page.web.tsx). 앱인토스 빌드에는 이 주소가 없다.
  *
  * 영업 상태는 하루에도 바뀐다(준비 중 → 영업 중 → 영업 종료). 그래서 캐시하지 않고 요청마다 그린다.
  * 단, 카카오톡은 한 번 읽은 미리보기를 자기 쪽에 한동안 저장해 둔다.
@@ -36,13 +29,15 @@ export const dynamic = "force-dynamic";
  */
 const OG_TIMEOUT_MS = 3_000;
 
-/*
- * 두 번째 인자의 모양. Next가 만들어 주는 RouteContext<"/t/[slug]/opengraph-image">를 쓰지 않고 직접 적는다 —
- * 앱인토스 빌드에는 이 라우트가 없어서 그 이름으로 타입을 받으면 타입 검사가 실패한다(page.web.tsx와 같은 이유)
- */
-type Context = { params: Promise<{ slug: string }> };
+export const alt = "트럭 이름, 오늘 위치, 영업 상태";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
 
-export async function GET(_request: Request, { params }: Context) {
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   /*
    * 서버가 답하지 않아도 이미지는 그린다(2026-11-17, 실제 API 연결).
@@ -173,7 +168,7 @@ async function render(content: Content) {
       ))}
     </div>,
     {
-      ...OG_IMAGE_SIZE,
+      ...size,
       fonts: font
         ? [{ name: "Jua", data: font, style: "normal", weight: 400 }]
         : undefined,

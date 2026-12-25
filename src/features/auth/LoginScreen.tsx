@@ -3,11 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button/Button";
-import { LoginConsent } from "@/features/legal/LegalLinks";
 import { realApi } from "@/lib/api/client";
 import { hasSession, subscribeSession } from "@/lib/auth/session";
 import { authorizeUrl, PROVIDER_NAME } from "@/lib/auth/social";
-import { mockParam } from "@/lib/mock/scenario";
 import type { SocialProvider } from "@/lib/api/types";
 import styles from "./auth.module.css";
 
@@ -17,10 +15,9 @@ import styles from "./auth.module.css";
  * 버튼을 누르면 카카오·구글 인증 페이지로 **떠난다.** 떠나는 사이 화면이 멈춘 것처럼 보이지 않게
  * 누른 버튼에 로딩을 걸고 "이동하고 있어요"를 띄운다(frontend.md "인증 페이지를 다녀오는 사이의 로딩 화면").
  *
- * 목 로그인에서 취소·실패 상황은 주소 끝 ?mock=으로 고른다(lib/auth/social.ts). 버튼을 누를 때 주소창에서 읽는다 —
- * 페이지가 정적이라 서버가 넘겨줄 수 없다(app/login/page.tsx).
+ * @param mock ?mock= 값. 목 로그인에서 취소·실패 상황을 고르는 데만 쓴다(lib/auth/social.ts)
  */
-export function LoginScreen() {
+export function LoginScreen({ mock }: { mock: string | null }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState<SocialProvider | null>(null);
   const signedIn = useSyncExternalStore(subscribeSession, hasSession, () => null);
@@ -44,7 +41,7 @@ export function LoginScreen() {
 
   function start(provider: SocialProvider) {
     setLeaving(provider);
-    window.location.assign(authorizeUrl(provider, mockParam("mock")));
+    window.location.assign(authorizeUrl(provider, mock));
   }
 
   /*
@@ -87,8 +84,6 @@ export function LoginScreen() {
         <p className={styles.status} role="status">
           {leaving ? `${PROVIDER_NAME[leaving]} 로그인 화면으로 이동하고 있어요` : ""}
         </p>
-
-        <LoginConsent />
 
         {/* 목 로그인일 때만. 데모에서 실제 계정을 넣어도 되는지 망설이지 않게 미리 말해 둔다 */}
         {realApi ? null : (

@@ -85,7 +85,7 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 - **쿼리 함수는 `src/lib/api/`의 함수를 쓴다.** 그 함수가 `realApi`(백엔드 주소 유무)로 실제 API와 목데이터(`src/lib/mock/`)를 가른다.
   `/nearby`도 2026-12-12부터 이 방식이다(`src/lib/api/nearby.ts`) — 운영에서 목데이터가 보이면 안 된다
 - 읽기는 `useQuery`, 저장·변경(오픈·마감·품절 토글·메뉴 추가 등)은 `useMutation`. 저장이 끝나면 그 데이터를 쓰는 쿼리를 새로 고친다
-- `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx` · `app/nearby/layout.tsx` · `app/login/callback/layout.web.tsx` (2026-12-01, 콜백은 2026-12-10).
+- `QueryClientProvider`는 **데이터를 불러오는 구역의 레이아웃**에서 감싼다 — `app/owner/layout.tsx` · `app/nearby/layout.tsx` · `app/login/callback/layout.tsx` (2026-12-01, 콜백은 2026-12-10).
   전에는 루트 레이아웃에서 앱 전체를 감쌌는데, 그러면 React Query를 쓰지 않는 공유 페이지(`/t/:slug`)까지 그 코드를 내려받는다.
   캐시는 브라우저에 하나뿐이라(`src/lib/query/QueryProvider.tsx`) 감싸는 곳이 여럿이어도 같은 데이터를 본다.
 - 로그인 콜백(`features/auth/CallbackScreen.tsx`)은 화면에 들어오자마자 백엔드 로그인을 보내야 해서 `useMutation`의 `mutate`를 `useEffect`에서 한 번 부른다.
@@ -108,50 +108,6 @@ Vite로 가면 `/t/:slug`용 서버를 따로 세워야 해서 **배포 대상�
 - **주소 끝의 시험용 값(`?mock=` `?session=` `?truck=` `?at=`)은 개발 서버에서만 듣는다(2026-12-01).** 배포본에서는 환경 변수
   `NEXT_PUBLIC_MOCK_SCENARIOS=on`을 넣고 다시 배포했을 때만 듣는다. 읽는 곳은 `src/lib/mock/scenario.ts` 하나다 — 주소창을 직접 읽지 마라
 - `useEffect`는 데이터가 아니라 **브라우저와 맞추는 일**에만 쓴다. 타이머, 시트 여닫기, 스크롤·터치 이벤트, 권한 상태 확인 같은 것
-
-## 앱인토스 (2026-12-15, 0단계 기반)
-
-- **플랫폼 분기 (`src/lib/platform/index.ts`)**: `NEXT_PUBLIC_PLATFORM === "toss"`일 때만 `isToss`가 `true`다. 콘솔 등록 앱 이름은 `foodtruck-on` (`NEXT_PUBLIC_TOSS_APP_NAME`).
-- **SDK 격리 (`src/lib/platform/toss.ts`)**: `@apps-in-toss/web-framework`(3.13.0)는 이 파일에서만 import한다. 다른 화면은 토스 빌드일 때만 `await import("@/lib/platform/toss")`로 불러와 일반 웹 번들에 SDK가 들어가지 않게 한다.
-  - **그 `import()` 바로 앞의 조건은 `process.env.NEXT_PUBLIC_PLATFORM === "toss"`로 같은 파일에서 직접 비교한다(2026-12-18).** `isToss`를 import해 조건으로 쓰면 런타임에는 불리지 않아도 번들러가 import를 잘라내지 못해 웹 빌드에 SDK 청크가 생긴다. 화면을 그릴지 말지 같은 다른 분기는 `isToss`를 그대로 쓴다
-  - 웹 빌드에서도 이 비교가 상수로 접히도록 `next.config.ts`의 `env`가 `NEXT_PUBLIC_PLATFORM`을 빈 값으로 박는다. 값이 없는 `NEXT_PUBLIC_` 변수는 Next가 코드에 박지 않는다
-  - 확인: 웹 빌드 뒤 `grep -rl __appsInTossConstants .next/static`이 아무것도 내지 않아야 한다
-  - 함수가 SDK 모듈을 돌려줘야 하면 `조건 ? import(…) : Promise.reject(…)` 삼항식으로 쓴다(`useShareLink`의 `tossSdk`). `if (…) throw` 다음 줄에 `import()`를 두면 호출은 지워져도 부르는 곳 없는 SDK 청크가 남았다(2026-12-18)
-  - 웹뷰 안인지(`isTossWebView()`)는 SDK 없이 `src/lib/platform/index.ts`에서 동기적으로 본다. SDK 브리지가 호출 전에 보는 조건(`window.ReactNativeWebView`)과 같다
-- **실행 환경 (2026-12-18, 6단계)**:
-  - 핀치 줌: 토스 빌드만 `viewport`에 `maximumScale: 1` · `userScalable: false`(`app/layout.tsx`). 웹은 접근성 때문에 확대를 막지 않는다. Leaflet 지도의 두 손가락 확대가 계속 되는지는 토스 실기기에서 확인한다
-  - 외부 링크: `Button`의 `external`은 토스 빌드에서 `TossExternalLink`로 그린다. 앱인토스 웹뷰 안이면 기본 이동을 막고 SDK `Device.openURL(href)`(`toss.ts` `openExternalURL`)로 연다. 웹뷰가 아니면 막지 않아 웹과 같은 `target="_blank"` 링크이고, SDK 호출이 실패하면 `window.open(href, "_blank")`로 연다. 앱 밖으로 나가는 링크는 이 `Button`을 거친다 — `<a target="_blank">`를 따로 쓰지 않는다
-  - 토스 Origin의 `CORS_ORIGINS`(백엔드) · 브이월드 서비스 URL 등록은 0단계에서 실제 Origin을 확인한 뒤에 한다
-- **설정·빌드**: 루트 `apps-in-toss.config.ts`(`webBundleDir: "out"`)와 `npm run build:toss`(`scripts/build-toss.mjs`).
-  `NEXT_PUBLIC_API_BASE_URL`이 비어 있으면 빌드를 멈춘다 — 목데이터가 든 번들이 나가지 않게. 로컬 시험은 `TOSS_ALLOW_MOCK=1 npm run build:toss`(`ait build`는 건너뛰고 `out/`만 만든다)
-- **정적 export (2026-12-16, 1단계)**: 앱인토스는 서버 렌더링을 허용하지 않는다(CSR · SSG만). 토스 빌드만 `output: "export"` · `trailingSlash: true` · `images.unoptimized`이고 `headers()`는 없다(next.config.ts). 웹 빌드는 그대로다.
-  - **웹에서만 쓰는 라우트 파일은 이름 끝을 `.web.tsx`로 둔다** — `app/t/[slug]/*`(서버 렌더링 + 카카오톡 미리보기), `app/login/callback/*`. `pageExtensions`가 빌드마다 다른 쪽 이름을 라우트에서 뺀다. 앱인토스에서만 쓸 파일은 `.toss.tsx`
-  - **`.web.tsx` 파일에서는 `PageProps<"/…">` · `LayoutProps<"/…">` · `RouteContext<"/…">`를 쓰지 않는다.** 토스 빌드에는 그 라우트가 없어서 타입 검사가 실패한다. props 타입을 직접 적는다
-  - **메타데이터 파일(`opengraph-image` 등)에는 `.web`을 붙일 수 없다.** Next가 규칙 파일로 알아보지 못하고 `/opengraph-image.web`이라는 주소로 만든다. 그래서 미리보기 이미지는 라우트 핸들러(`app/t/[slug]/opengraph-image/route.web.tsx`)로 두고 `og:image`는 `generateMetadata`가 붙인다(`lib/og/image.ts`)
-  - 메타데이터 라우트(`robots.ts` · `icon.tsx` · `apple-icon.tsx`)는 `export const dynamic = "force-static"`이 있어야 토스 빌드가 통과한다
-  - 공유 페이지는 정적판 `/t?slug=`(`app/t/page.tsx`)가 맡는다. 사장님 홈의 "내 가게 페이지 미리보기"는 빌드에 맞는 경로로 간다(`lib/site.ts` `truckPath`)
-  - 토스 빌드에는 로그인 콜백이 없어서 **3단계(토스 로그인) 전까지 토스 빌드에서는 로그인할 수 없다**
-  - `npm run build:toss`는 시작할 때 `.next-e2e/types`를 지운다. `tsconfig.json`이 그 폴더도 검사하는데 웹 빌드 타입이라 `npm run e2e` 뒤에 토스 빌드가 타입 검사에서 실패했다(2026-12-17)
-- **약관 (2026-12-17~18, 2단계)**: `/terms` · `/privacy` · `/location-terms`(위치기반서비스 이용약관)는 정적 페이지로 두 빌드에 모두 있다. 본문은 `features/legal/terms.ts` · `privacy.ts` · `locationTerms.ts`, 화면은 `LegalDocument`.
-  - 운영자 정보(이름 · 책임자 · 문의 메일 · 시행일)는 `features/legal/legal.ts`의 `OPERATOR` 한 곳에 둔다(2026-12-18 확정)
-  - 아직 받지 못한 사실(백엔드 확인 사항 · 위치기반서비스사업 신고 정보)은 같은 파일에 `pending("무엇")`으로 둔다. 화면에 "확인 필요: 무엇"이 강조돼 보이고, `npm run build:toss`는 이 표시가 남으면 `ait build` 전에 멈춘다. 문장을 지어내 채우지 않는다
-  - 링크와 동의 안내(`LegalLinks.tsx`): 시작 화면 아래에 세 링크, 로그인 버튼 아래에 "시작하면 이용약관과 위치기반서비스 이용약관에 동의하고 개인정보처리방침을 확인한 것으로 봐요", 손님 위치 안내 화면(`/nearby`) 버튼 아래에 "'내 위치로 찾기'를 누르면 위치기반서비스 이용약관에 동의한 것으로 봐요"
-  - **위치정보법 (2026-12-18 사용자 결정 "필요하다")**: 손님 주변 찾기와 사장님 "현재 위치"가 개인위치정보를 쓴다. 위치를 쓰는 곳을 새로 만들면 위치기반서비스 이용약관과 동의 안내를 함께 고친다
-  - 본문은 코드에서 확인한 사실로만 썼다(근거는 `privacy.ts` 머리 주석). 로그인 방식 · 저장 항목 · 외부 서비스가 바뀌면 함께 고친다. 토스 로그인(3단계)을 붙이면 로그인 항목과 처리 위탁에 토스를 더한다
-- **공유 링크 (2026-12-18, 4단계)**: 앱인토스 빌드는 `intoss://` 링크만 공유한다(product-rules.md "플랫폼"). 웹 빌드는 그대로 복사 + 카카오톡.
-  - `useShareLink({ slug, truckName }, onError)`(`features/owner/home/`)가 두 빌드를 가른다. 공유 카드(`ShareCard`)와 오픈 완료 시트(`OpenDoneSheet`)가 같이 쓴다
-  - 토스: `tossDeepLink(slug)`(`intoss://foodtruck-on/t?slug=…`, `lib/site.ts`)를 SDK `Share.createLink`로 감싸 공유 링크를 받는다(`createTossShareLink`). 링크는 `useQuery(queryKeys.tossShareLink(slug))`로 한 번만 만들고, 만드는 동안 스켈레톤 · 실패하면 "링크 다시 만들기"(`ShareLinkError`)
-  - 토스 버튼은 "공유하기"(주 버튼, 기기 공유 창 `Share.sendMessage`) + "링크 복사하기"(`Clipboard.setText`). 메시지는 `shareMessage` — "{가게 이름} 오늘 위치 보기" 다음 줄에 링크. 카카오 모듈(`lib/kakao/share.ts`)은 웹에서 누른 순간에만 불러온다
-  - SDK 3.13.0에서 `getTossShareLink` · `share` · `setClipboardText`는 deprecated다. 같은 네이티브 함수를 부르는 `Share.createLink` · `Share.sendMessage` · `Clipboard.setText`를 쓴다
-  - 미리보기 이미지는 웹 배포본의 `/t/{slug}/opengraph-image`를 절대 주소로 붙인다(`shareOgImageUrl`). **토스 빌드에도 `NEXT_PUBLIC_SITE_URL`에 웹 주소(https)를 넣는다.** https가 아니면 이미지 없이 링크만 만든다. 토스 앱 Android 5.240.0 · iOS 5.239.0 미만은 이미지 없이 만든다(SDK가 알아서 고른다)
-  - 일반 브라우저로 토스 빌드를 열면 링크 만들기가 실패해 "공유 링크를 만들지 못했어요"가 보인다. 정상이다
-- **일반 브라우저에서 SDK 호출 결과 (SDK 3.13.0 소스 확인)**: `import` 자체는 부수효과가 없지만, 상수 함수(`getOperationalEnvironment` 등)는 `window.__appsInTossConstants`가 없어 `TypeError`를, 비동기 브리지 함수(`appLogin` 등)는 `window.ReactNativeWebView == null` 검사에서 `Error("apps-in-toss 웹뷰 환경이 아니에요…")`를 동기적으로 던진다.
-- **샌드박스 앱·콘솔 QR 확인 대기 (1단계 정적 export 이후 실기 확인)**:
-  - `intoss://foodtruck-on/t?slug=abc` 진입 시 웹뷰가 `/t?slug=abc`로 열리는지 (`t.html` vs `t/index.html` → `trailingSlash` 결정)
-  - 내비게이션 바 뒤로가기(`withBackButton: true`)가 브라우저 history를 따라가는지
-  - 토스 웹뷰의 실제 `window.location.origin` 값 (CORS·브이월드 출처 등록용)
-  - (4단계) "공유하기"를 누르면 기기 공유 창이 뜨고 메시지에 토스 링크가 들어 있는지, 공유 창을 닫으면(취소) SDK가 실패로 돌려주는지 — 실패로 오면 "공유 창을 열지 못했어요"가 잘못 뜬다
-  - (4단계) 다른 폰에서 그 링크를 누르면 토스에서 해당 트럭이 열리고 뒤로가기는 종료인지. 처음 복사할 때 클립보드 권한을 묻는지
 
 ## 폴더 구조
 
@@ -177,17 +133,13 @@ App Router와 충돌한다. 라우트 화면은 전부 `src/app/` 아래에 둔�
 |---|---|---|
 | `/` | `app/page.tsx` | 스플래시 → 역할 선택 |
 | `/login` | `app/login/page.tsx` | 사장님 로그인 |
-| `/login/callback` | `app/login/callback/page.web.tsx` | 카카오·구글 인증에서 돌아오는 자리. 로딩 · 취소 · 실패 (2026-11-05 추가). **웹 빌드에만 있다** |
+| `/login/callback` | `app/login/callback/page.tsx` | 카카오·구글 인증에서 돌아오는 자리. 로딩 · 취소 · 실패 (2026-11-05 추가) |
 | `/owner` | `app/owner/page.tsx` | 사장님 홈. 로그인 필수. 하단 탭 `home` |
 | `/owner/location` | `app/owner/location/page.tsx` | 위치 정하기. 하단 탭 `location` |
 | `/owner/menu` | `app/owner/menu/page.tsx` | 메뉴 정하기. 하단 탭 `menu` |
 | `/owner/setup` | `app/owner/setup/page.tsx` | 가게 이름 등록. 트럭이 없는 사장님만 온다 — 홈이 보낸다. 하단 탭 없음 (2026-11-17 추가) |
 | `/nearby` | `app/nearby/page.tsx` | 손님 — 주변 트럭 지도 + 목록 + 상세 시트. 로그인 불필요. 하단 탭 없음. 목데이터 (2026-11-30 구현) |
-| `/t/:slug` | `app/t/[slug]/page.web.tsx` | **공유 링크로 들어오는 단일 트럭 페이지. 로그인 불필요.** 서버가 그린다(카카오톡 미리보기). **웹 빌드에만 있다** |
-| `/t?slug=` | `app/t/page.tsx` | 같은 트럭 페이지의 정적판. 쿼리로 받은 슬러그로 브라우저가 트럭을 부른다. 앱인토스 빌드의 공유 페이지 (2026-12-16 추가) |
-| `/terms` | `app/terms/page.tsx` | 이용약관. 시작 화면 · 로그인 화면에서 링크. 앱인토스 콘솔에 등록하는 주소 (2026-12-17 추가) |
-| `/privacy` | `app/privacy/page.tsx` | 개인정보처리방침. 시작 화면 · 로그인 화면에서 링크. 앱인토스 콘솔에 등록하는 주소 (2026-12-17 추가) |
-| `/location-terms` | `app/location-terms/page.tsx` | 위치기반서비스 이용약관(위치정보법). 시작 화면 · 로그인 화면 · 손님 위치 안내 화면에서 링크 (2026-12-18 추가) |
+| `/t/:slug` | `app/t/[slug]/page.tsx` | **공유 링크로 들어오는 단일 트럭 페이지. 로그인 불필요** |
 | `/dev/components` | `app/dev/components/page.tsx` | 공통 컴포넌트·토큰 확인용. **개발 전용 — 개발 서버에서만 열린다** |
 | `/dev/shortcuts` | `app/dev/shortcuts/page.tsx` | 화면·목데이터 상황 바로가기, 목 로그아웃. **개발 전용 — 개발 서버에서만 열린다** (2026-11-05 추가) |
 

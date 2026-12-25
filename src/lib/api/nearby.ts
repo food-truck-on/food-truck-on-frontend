@@ -1,12 +1,14 @@
 import type { LatLng } from "@/lib/geo";
+import type { MockScenario } from "@/lib/mock/mockFetch";
 import { getNearbyTrucks as getMockNearbyTrucks } from "@/lib/mock/nearbyTrucks";
+import { getMockSharedTruck } from "@/lib/mock/sharedTrucks";
 import { apiFetch, realApi } from "./client";
+import { isTruckDetail, toSharedTruck } from "./customer";
 import { ApiError } from "./error";
-import type { NearbyTruck, SessionStatus } from "./types";
+import type { NearbyTruck, SessionStatus, SharedTruck } from "./types";
 
 /**
- * 손님 주변 트럭(`/nearby`)의 목록(6-1). 브라우저가 백엔드를 직접 부른다(2026-12-12).
- * 시트의 상세(6-2)는 정적 공유 페이지와 함께 쓰려고 lib/api/truck.ts로 옮겼다(2026-12-16).
+ * 손님 주변 트럭(`/nearby`)의 목록(6-1)과 상세 시트(6-2). 브라우저가 백엔드를 직접 부른다(2026-12-12).
  *
  * `NEXT_PUBLIC_API_BASE_URL`이 있으면 실제 백엔드, 없으면 목데이터(로컬 개발).
  * 전에는 이 화면이 백엔드 주소와 상관없이 늘 목데이터를 썼다. 그래서 운영(food-truck.cc)에서 DB의 트럭을
@@ -92,4 +94,38 @@ export function toNearbyTruck(data: NearbyTruckResponse): NearbyTruck {
     latitude: data.latitude,
     longitude: data.longitude,
   };
+}
+
+/**
+ * 6-2. GET /api/v1/customer/food-trucks/:shareSlug — 시트의 메뉴를 채운다. 없는 트럭이면 null.
+ * 응답 검사와 변환은 공유 페이지(lib/api/customer.ts)와 같다.
+ *
+ * @param scenario `?mock=` 값. 목데이터일 때만 듣는다
+ * @throws ApiError 서버가 답하지 않거나 404가 아닌 오류를 줬거나, 알 수 없는 모양으로 답했을 때
+ */
+export async function getNearbyTruckDetail(
+  slug: string,
+  scenario: MockScenario,
+): Promise<SharedTruck | null> {
+  if (!realApi) return getMockSharedTruck(slug, scenario);
+
+  let body: unknown;
+  try {
+    body = await apiFetch<unknown>(
+      `/customer/food-trucks/${encodeURIComponent(slug)}`,
+      {
+        auth: false,
+      },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "NOT_FOUND") return null;
+    throw error;
+  }
+  if (!isTruckDetail(body)) {
+    throw new ApiError(
+      "INVALID_RESPONSE",
+      "서버가 알 수 없는 모양으로 답했어요",
+    );
+  }
+  return toSharedTruck(body);
 }
