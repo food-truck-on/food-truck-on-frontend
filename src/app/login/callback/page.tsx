@@ -14,10 +14,7 @@ export const metadata: Metadata = { title: "로그인하는 중" };
  */
 export default async function LoginCallbackPage({
   searchParams,
-}: {
-  // 웹 빌드에만 있는 라우트라 PageProps<"/login/callback">를 쓰지 않는다(app/t/[slug]/page.web.tsx와 같은 이유)
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}: PageProps<"/login/callback">) {
   const { provider, code, error, state } = await searchParams;
   const stateValue = typeof state === "string" ? state : null;
 

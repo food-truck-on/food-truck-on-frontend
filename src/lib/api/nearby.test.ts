@@ -92,3 +92,41 @@ describe("getNearbyTrucks — 실제 API", () => {
     await expect(getNearbyTrucks(HERE)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   });
 });
+
+describe("getNearbyTruckDetail — 실제 API", () => {
+  it("없는 트럭(404)이면 null이다", async () => {
+    const { getNearbyTruckDetail, fetchMock } = await withApi(
+      json({ error: { code: "NOT_FOUND", message: "없음" } }, 404),
+    );
+
+    await expect(getNearbyTruckDetail("takoyaki-dalin", "normal")).resolves.toBeNull();
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "/api/v1/customer/food-trucks/takoyaki-dalin",
+    );
+  });
+
+  it("404가 아닌 오류는 그대로 던진다", async () => {
+    const { getNearbyTruckDetail } = await withApi(
+      json({ error: { code: "INTERNAL_SERVER_ERROR", message: "오류" } }, 500),
+    );
+
+    await expect(getNearbyTruckDetail("real-truck-a1b2c3", "normal")).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  });
+});
+
+describe("백엔드 주소가 없을 때(로컬 개발)", () => {
+  it("목데이터를 쓰고 서버를 부르지 않는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const { getNearbyTruckDetail } = await import("./nearby");
+
+    const truck = await getNearbyTruckDetail("takoyaki-dalin", "normal");
+
+    expect(truck).not.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

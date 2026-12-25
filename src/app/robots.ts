@@ -1,12 +1,6 @@
 import type { MetadataRoute } from "next";
 
 /*
- * 빌드할 때 한 번 만든다. 앱인토스 빌드(output: "export")는 이 표시가 없으면 빌드가 멈춘다(2026-12-16).
- * 요청마다 달라지는 값을 쓰지 않아서 웹에서도 원래 정적이었다 — 동작은 같다.
- */
-export const dynamic = "force-static";
-
-/*
  * 검색 로봇 안내(/robots.txt). 2026-12-01 추가.
  *
  * 검색에 나와야 하는 것은 손님이 보는 화면뿐이다 — 시작 화면, 주변 트럭(/nearby), 공유 링크(/t/:slug).

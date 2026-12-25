@@ -19,7 +19,7 @@ import { closeSession, menuSummary, openSession, sessionActionMessage } from "@/
 import { isLocationRequiredError, setSessionHours } from "@/lib/api/locations";
 import { myFoodTruckQuery, patchTodaySession, todaySessionQuery } from "@/lib/query/owner";
 import { screenState } from "@/lib/query/screenState";
-import { shareSlugFrom, truckPath } from "@/lib/site";
+import { shareLinkFrom, sharePathFrom } from "@/lib/site";
 import { formatHours } from "@/lib/time";
 import { ClosedNotice } from "./ClosedNotice";
 import { HoursSheet } from "./HoursSheet";
@@ -135,7 +135,7 @@ export function HomeScreen() {
     const shareUrl = truckQuery.data?.share_url;
     if (hoursMutation.isPending || !shareUrl) return;
     // 영업시간은 오늘 좌표와 함께 보내야 해서, 좌표를 받을 공유 슬러그를 같이 넘긴다(lib/api/locations.ts)
-    const shareSlug = shareSlugFrom(shareUrl);
+    const shareSlug = sharePathFrom(shareUrl).slice("/t/".length);
     hoursMutation.mutate({ sessionId: session.id, openTime, closeTime, shareSlug });
   }
 
@@ -185,7 +185,7 @@ export function HomeScreen() {
   const isOpen = session?.status === "open";
   const ready = session ? canOpen(session) : false;
   const hint = openHint(session);
-  const shareSlug = shareSlugFrom(truck.share_url);
+  const shareUrl = shareLinkFrom(truck.share_url);
 
   return (
     <main className={styles.screen}>
@@ -249,7 +249,7 @@ export function HomeScreen() {
       </ul>
 
       {isOpen ? (
-        <ShareCard slug={shareSlug} truckName={truck.name} previewPath={truckPath(shareSlug)} />
+        <ShareCard link={shareUrl} previewPath={sharePathFrom(truck.share_url)} />
       ) : null}
 
       {/*
@@ -314,8 +314,7 @@ export function HomeScreen() {
 
       <OpenDoneSheet
         open={openDone}
-        slug={shareSlug}
-        truckName={truck.name}
+        link={shareUrl}
         onClose={() => setOpenDone(false)}
       />
     </main>

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jua } from "next/font/google";
 import { ToastProvider } from "@/components/Toast/Toast";
-import { isToss } from "@/lib/platform";
 import { siteName, siteUrl } from "@/lib/site";
 /*
  * 프리텐다드 "다이나믹 서브셋" 스타일시트. next/font의 구글 폰트 목록에 없어서 패키지(pretendard)에서 가져온다.
@@ -52,12 +51,6 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   // 다크 모드를 만들지 않는다
   colorScheme: "light",
-  /*
-   * 핀치 줌은 토스 빌드에서만 막는다(2026-12-18, 앱인토스 검수 피드백 6단계).
-   * 앱인토스는 미니앱 화면이 확대되지 않기를 요구한다. 웹은 저시력 사용자가 확대해서 읽을 수 있게 그대로 둔다.
-   * 지도(Leaflet)는 브라우저 확대가 아니라 자체 터치 처리로 확대하지만, 토스 실기기에서 확인한다
-   */
-  ...(isToss ? { maximumScale: 1, userScalable: false } : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

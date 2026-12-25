@@ -7,8 +7,6 @@
     "dev": "next dev",
     "prebuild": "node scripts/gen-og-tokens.mjs",
     "build": "node scripts/build.mjs",
-    "prebuild:toss": "node scripts/gen-og-tokens.mjs",
-    "build:toss": "node scripts/build-toss.mjs",
     "start": "next start",
     "lint": "eslint",
     "pretypecheck": "node scripts/gen-og-tokens.mjs",
@@ -21,7 +19,6 @@
     "cf:check": "node scripts/gen-og-tokens.mjs && opennextjs-cloudflare build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@apps-in-toss/web-framework": "^3.13.0",
     "@tanstack/react-query": "5.108.4",
     "leaflet": "1.9.4",
     "next": "16.4.6",

@@ -45,12 +45,3 @@ export function shareDescription(truck: SharedTruck): string {
       return "오늘은 영업하지 않아요. 같은 링크로 다음 영업 위치를 볼 수 있어요";
   }
 }
-
-/**
- * 앱인토스 빌드에서 기기 공유 창으로 보내는 메시지. 토스 링크는 토스가 만든 주소라 무엇인지 알 수 없어서
- * 링크 앞에 무엇을 여는지 한 줄을 붙인다(2026-12-18, 앱인토스 4단계).
- * "타코야끼 달인 오늘 위치 보기\nhttps://…"
- */
-export function shareMessage(truckName: string, link: string): string {
-  return `${truckName} 오늘 위치 보기\n${link}`;
-}

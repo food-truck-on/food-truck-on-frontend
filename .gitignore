@@ -23,8 +23,6 @@
 # E2E용 목데이터 빌드(playwright.config.ts)
 /.next-e2e/
 /out/
-# 앱인토스 빌드 산출물(ait build)
-/*.ait
 
 # production
 /build

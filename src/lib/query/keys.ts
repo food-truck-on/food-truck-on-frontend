@@ -24,6 +24,4 @@ export const queryKeys = {
   mapSdk: ["map", "vworld"] as const,
   /** 6-2. 공유 링크 트럭 상세(시트의 메뉴) */
   sharedTruck: (slug: string) => ["customer", "sharedTruck", slug] as const,
-  /** 앱인토스 공유 링크(lib/platform/toss.ts createTossShareLink). 서버 데이터가 아니라 토스가 만들어 주는 링크다 */
-  tossShareLink: (slug: string) => ["owner", "tossShareLink", slug] as const,
 };
